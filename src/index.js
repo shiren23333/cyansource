@@ -50,6 +50,13 @@ export default {
       headers.set("cache-control", "no-store");
       return new Response(res.body, { status: res.status, headers });
     }
+    if (url.pathname === "/manifest.webmanifest") {
+      // PWA manifest：固定 content-type，避免静态资源猜错类型导致浏览器忽略
+      const res = await env.ASSETS.fetch(req);
+      const headers = new Headers(res.headers);
+      headers.set("content-type", "application/manifest+json");
+      return new Response(res.body, { status: res.status, headers });
+    }
     return env.ASSETS.fetch(req); // /sourceicon.jpg、/favicon.ico 等静态资源
   },
   // 直链全量扫描队列消费者：每条消息一片 20 条（直链+图标双检），多 invocation 并行；
