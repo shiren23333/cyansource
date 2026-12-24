@@ -12,12 +12,12 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-143%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/Tests-147%20passing-brightgreen.svg)
 
 </div>
 
 CyanSource is an app source running on Cloudflare Worker + D1,
-with a mobile-friendly bilingual (Chinese/English) admin panel. The same app data is served in two source formats —
+with a mobile-friendly bilingual (Chinese/English) admin panel (PWA: add to home screen for full-screen use). The same app data is served in two source formats —
 eSign-style and AltStore-style — so eSign, AltStore, SideStore, Feather, and similar tools
 can all subscribe directly. It deploys as an empty site with no third-party app data;
 you add or import your own apps from the admin panel.
