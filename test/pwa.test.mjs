@@ -41,6 +41,17 @@ test("引导条：standalone 不显示、可关闭记住、iOS 与 beforeinstall
   assert.ok(html.includes("env(safe-area-inset-bottom"));
   assert.match(html, /#login\{width:min\(400px,100%\);margin:clamp\(18px,9svh,88px\)/);
   assert.ok(html.includes("#loginMsg{min-height:22px"));
+  // 登录页锁定不可滑：html/body fixed+overflow hidden+防橡皮筋，show() 切换，touchmove 拦截
+  assert.ok(html.includes('<html lang="zh-CN" class="loginLocked">'));
+  assert.ok(html.includes('<body class="loginLocked">'));
+  assert.match(html, /html\.loginLocked,body\.loginLocked\{height:100%;overflow:hidden;overscroll-behavior:none\}/);
+  assert.match(html, /body\.loginLocked\{position:fixed;inset:0;width:100%\}/);
+  assert.ok(html.includes('document.body.classList.toggle("loginLocked",locked)'));
+  assert.ok(html.includes('addEventListener("touchmove"'));
+  assert.ok(html.includes("{passive:false}"));
+  // 键盘弹出卡片紧凑上移
+  assert.ok(html.includes("body.loginLocked.kbOpen #login"));
+  assert.ok(html.includes('$("password").addEventListener("focus"'));
 });
 
 test("引导文案有英文词条，manifest 路由固定 content-type", () => {
