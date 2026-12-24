@@ -12,11 +12,11 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-139%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/Tests-143%20passing-brightgreen.svg)
 
 </div>
 
-青源（CyanSource）是一个 iOS 应用资源分发源站，基于 Cloudflare Worker + D1 构建，面向 iOS 系统的签名工具客户端：带手机可用的管理后台，
+青源（CyanSource）是一个 iOS 应用资源分发源站，基于 Cloudflare Worker + D1 构建，面向 iOS 系统的签名工具客户端：带手机可用的中英文双语管理后台，
 同一份应用数据同时输出 eSign 风格与 AltStore 风格两种源格式，全能签、轻松签、eSign、
 AltStore、SideStore、Feather 都能直接订阅。空站部署，不含任何第三方应用数据，
 应用在后台自己添加或导入。
