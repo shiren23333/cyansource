@@ -1,0 +1,34 @@
+name = "my-source"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 静态资源（后台页面与图标）
+[assets]
+directory = "./site"
+binding = "ASSETS"
+
+# D1 数据库：先执行 wrangler d1 create my-source-db，
+# 把输出的 database_id 填到下面（替换占位符）
+[[d1_databases]]
+binding = "DB"
+database_name = "my-source-db"
+database_id = "REPLACE-WITH-YOUR-DATABASE-ID"
+
+# 每分钟触发：后台全量扫描兜底推进；原 10 分钟任务（清理日志、公告刷新、
+# 自动同步推进）由代码内时间戳守卫保持原节奏
+[triggers]
+crons = ["* * * * *"]
+
+# 直链全量扫描队列：先执行 wrangler queues create my-source-link-scan
+# 启动扫描时按 40 条/片入队，多消费者并行检测（免费版 1 万队列操作/天，
+# 1.7 万条约 433 片 ≈ 1299 次操作）。未建队列时扫描退回 cron 每分钟推进。
+[[queues.producers]]
+queue = "my-source-link-scan"
+binding = "LINK_SCAN_QUEUE"
+
+[[queues.consumers]]
+queue = "my-source-link-scan"
+max_batch_size = 1
+max_batch_timeout = 0
+max_retries = 3
+max_concurrency = 20
