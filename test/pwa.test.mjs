@@ -36,6 +36,11 @@ test("引导条：standalone 不显示、可关闭记住、iOS 与 beforeinstall
   assert.ok(html.includes("点 Safari 底部的分享按钮"));
   // 不注册 Service Worker，避免缓存旧后台壳/API
   assert.ok(!html.includes("serviceWorker.register"));
+  // 引导条底部悬浮不占布局，登录卡片用 svh 稳定间距、消息行预留高度
+  assert.match(html, /#pwaTip\{position:fixed;/);
+  assert.ok(html.includes("env(safe-area-inset-bottom"));
+  assert.match(html, /#login\{width:min\(400px,100%\);margin:clamp\(18px,9svh,88px\)/);
+  assert.ok(html.includes("#loginMsg{min-height:22px"));
 });
 
 test("引导文案有英文词条，manifest 路由固定 content-type", () => {
