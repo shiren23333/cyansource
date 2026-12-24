@@ -244,3 +244,4 @@ For source-format compatibility changes, please attach a redacted sample of the 
 - Rights holders who believe content on a deployed site infringes their rights should
   contact that site's operator. The project author is not responsible for operators'
   activities.
+- UDID risk control: signing tools may include the device UDID when pulling the source. This project records the UDID, IP, and pull time for abuse monitoring and blocking, stored only in the deployer's own database and never uploaded to third parties. Deployers running a public source should disclose this recording to users and handle the data lawfully.
