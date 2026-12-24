@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="loginLocked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -48,6 +48,9 @@
       radial-gradient(720px 360px at 85% -80px,var(--accent-soft),transparent 65%),
       radial-gradient(560px 320px at -120px 8%,var(--accent-soft),transparent 60%),
       var(--bg)}
+  /* 登录页锁定：页面不可滚动（含 iOS 橡皮筋），登录后 show() 移除该类恢复 */
+  html.loginLocked,body.loginLocked{height:100%;overflow:hidden;overscroll-behavior:none}
+  body.loginLocked{position:fixed;inset:0;width:100%}
   ::selection{background:var(--accent2);color:#fff}
 
   /* 顶部导航（不吸顶） */
@@ -208,6 +211,11 @@
   #login h3{text-align:center;font-size:20px;margin-bottom:4px}
   #login .hint{text-align:center}
   #loginBtn{width:100%;margin-top:8px;min-height:46px;font-size:15.5px;border-radius:13px}
+  /* 键盘弹出：卡片紧凑上移，保证密码框与确定按钮可见，页面本身不滑 */
+  body.loginLocked.kbOpen #login{margin-top:10px;padding-top:16px;padding-bottom:16px}
+  body.loginLocked.kbOpen .loginIcon{width:40px;height:40px;margin-bottom:6px;border-radius:11px}
+  body.loginLocked.kbOpen #loginMsg{min-height:0;margin:2px 0}
+  @media(max-height:560px){#login{margin-top:10px}.loginIcon{width:44px;height:44px;margin-bottom:8px}}
   .rememberRow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:14px;font-size:14.5px;cursor:pointer;
     color:var(--text);font-weight:500}
   .rememberRow input{width:20px;height:20px;flex:none}
@@ -239,7 +247,7 @@
   }
 </style>
 </head>
-<body>
+<body class="loginLocked">
 <header><div class="headWrap">
   <span class="brand"><img src="/sourceicon.jpg" alt=""><b>青源 CyanSource</b><small>资源分发管理系统</small></span>
   <nav id="nav" class="hidden">
@@ -660,6 +668,10 @@ async function api(path,opt={}){let r;
   catch(e){throw new Error("网络连接失败（"+(e.message||"Load failed")+"），请检查网络后重试")}
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("请求失败（"+r.status+"）"));return d}
 function show(id){for(const s of["login","overview","apps","editor","udids","settings"])$(s).classList.toggle("hidden",s!==id);
+  const locked=id==="login";
+  document.documentElement.classList.toggle("loginLocked",locked);
+  document.body.classList.toggle("loginLocked",locked);
+  if(locked)window.scrollTo(0,0);else document.body.classList.remove("kbOpen");
   if(id==="overview")loadOverview();if(id==="apps")loadApps(page);if(id==="udids")loadUdids();if(id==="settings")loadSettings();
   location.hash=id;document.querySelectorAll("nav button[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id))}
 let toastTimer=null;
@@ -1475,6 +1487,14 @@ async function saveStaleHide(){
 async function changePw(){try{await api("/api/change-password",{method:"POST",
     body:JSON.stringify({oldPassword:$("oldPw").value,newPassword:$("newPw").value})});
     $("settingsMsg").textContent="密码已修改，其他会话已踢下线"}catch(e){$("settingsMsg").textContent=e.message}}
+/* 登录页防滑：拦截触摸滚动（弹窗长文本除外），点击不受影响 */
+document.addEventListener("touchmove",e=>{
+  if(!document.body.classList.contains("loginLocked"))return;
+  if(e.target.closest&&e.target.closest("#modalText"))return;
+  e.preventDefault()},{passive:false});
+/* 键盘弹出/收起：密码框聚焦时卡片紧凑上移 */
+$("password").addEventListener("focus",()=>document.body.classList.add("kbOpen"));
+$("password").addEventListener("blur",()=>document.body.classList.remove("kbOpen"));
 boot().catch(e=>{show("login");$("loginMsg").textContent="加载失败："+e.message+"，请刷新重试"});
 </script>
 <script>
