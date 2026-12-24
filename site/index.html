@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>青源 CyanSource · 资源分发管理系统</title>
+<link rel="icon" href="/favicon.ico">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef4f3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1211">
+<style>
+  /* ===== 资源分发管理系统后台 UI：青绿主题，深浅色跟随系统 ===== */
+  :root{
+    --bg:#eef4f3;--card:#ffffff;--card2:#f7fbfa;--text:#14201e;--muted:#5f7370;--faint:#8aa39e;
+    --line:#e0eae8;--input:#ffffff;--border:#cfe0dc;
+    --accent:#0f766e;--accent2:#14b8a6;--accent-soft:rgba(20,184,166,.13);--on-accent:#ffffff;
+    --gray:#eef3f2;--red:#dc2626;--red-soft:rgba(220,38,38,.1);
+    --green:#15803d;--green-soft:rgba(34,197,94,.14);
+    --amber:#b45309;--amber-soft:rgba(245,158,11,.16);
+    --head:rgba(255,255,255,.86);
+    --shadow:0 1px 2px rgba(13,60,55,.05),0 8px 24px -12px rgba(13,60,55,.14);
+    --shadow-lg:0 24px 60px -16px rgba(8,47,43,.35);
+    --radius:18px;--radius-s:12px;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0a1211;--card:#141f1d;--card2:#182623;--text:#e9f3f1;--muted:#9db5b0;--faint:#6e8882;
+    --line:#243633;--input:#1a2926;--border:#2e4540;
+    --accent:#14b8a6;--accent2:#2dd4bf;--accent-soft:rgba(45,212,191,.15);--on-accent:#04211d;
+    --gray:#1e2e2b;--red:#f87171;--red-soft:rgba(248,113,113,.14);
+    --green:#4ade80;--green-soft:rgba(74,222,128,.14);
+    --amber:#fbbf24;--amber-soft:rgba(251,191,36,.14);
+    --head:rgba(16,26,24,.88);
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.6);
+    --shadow-lg:0 24px 60px -16px rgba(0,0,0,.75);
+    color-scheme:dark;
+  }}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    margin:0;color:var(--text);font-size:15px;line-height:1.55;min-height:100vh;
+    background:
+      radial-gradient(720px 360px at 85% -80px,var(--accent-soft),transparent 65%),
+      radial-gradient(560px 320px at -120px 8%,var(--accent-soft),transparent 60%),
+      var(--bg)}
+  ::selection{background:var(--accent2);color:#fff}
+
+  /* 顶部导航（不吸顶） */
+  header{position:static;background:var(--head);backdrop-filter:saturate(1.5) blur(14px);-webkit-backdrop-filter:saturate(1.5) blur(14px);
+    padding:12px 16px;border-bottom:1px solid var(--line)}
+  .headWrap{max-width:1080px;margin:auto;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand img{width:36px;height:36px;border-radius:10px;display:block;box-shadow:0 4px 12px -4px rgba(13,148,136,.55)}
+  header b{font-size:17px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;background:var(--gray);border:1px solid var(--line);
+    padding:4px;border-radius:999px}
+  nav button{border:0;background:transparent;color:var(--muted);padding:6px 15px;border-radius:999px;font-size:14px;
+    min-height:34px;font-weight:500;box-shadow:none}
+  nav button.gray{border:0;box-shadow:none}
+  nav button:hover{color:var(--text);background:transparent;filter:none}
+  nav button.active{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;
+    box-shadow:0 4px 12px -4px rgba(13,148,136,.6)}
+  @media (prefers-color-scheme:dark){nav button.active{color:#04211d}}
+  @media(max-width:640px){
+    header{padding:10px 12px}
+    nav{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    nav::-webkit-scrollbar{display:none}
+    nav button{flex:1 0 auto;padding:6px 12px}
+  }
+
+  main{padding:20px 14px 48px;max-width:1080px;margin:auto}
+  h3{font-size:19px;font-weight:700;margin:0 0 14px;letter-spacing:.2px}
+  h4{font-size:15px;font-weight:650;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+
+  /* 按钮 */
+  button{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border:0;border-radius:var(--radius-s);
+    padding:8px 17px;cursor:pointer;font-size:14px;font-weight:600;min-height:40px;line-height:1.25;
+    box-shadow:0 4px 14px -6px rgba(13,148,136,.65);transition:transform .12s,opacity .15s,filter .15s,box-shadow .15s}
+  @media (prefers-color-scheme:dark){button{color:#04211d}}
+  button:hover{filter:brightness(1.06)}
+  button:active{transform:scale(.975);opacity:.9}
+  button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+  button.gray{background:var(--gray);color:var(--text);border:1px solid var(--line);box-shadow:none;font-weight:550}
+  button.gray:hover{border-color:var(--border);filter:none;background:var(--card2)}
+  button.red{background:linear-gradient(135deg,#ef4444,var(--red));color:#fff;box-shadow:0 4px 14px -6px rgba(220,38,38,.6)}
+  @media (prefers-color-scheme:dark){button.red{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff}}
+
+  /* 表单 */
+  input,textarea,select{font-size:16px;font-family:inherit;padding:10px 12px;border:1px solid var(--border);
+    border-radius:var(--radius-s);width:100%;background:var(--input);color:var(--text);
+    transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent2);
+    box-shadow:0 0 0 3.5px var(--accent-soft)}
+  textarea{line-height:1.55;resize:vertical}
+  select{padding-right:34px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%238aa39e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center}
+  input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent);vertical-align:middle;
+    appearance:auto;-webkit-appearance:auto;cursor:pointer;padding:0;border-radius:6px}
+  label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.2px}
+  .hint{font-size:13.5px;color:var(--muted);line-height:1.65}
+  .hint b{color:var(--text)}
+  .msg{color:var(--red);min-height:20px;font-size:14px;margin:8px 0;line-height:1.6}
+  .msg:empty{min-height:0;margin:0}
+
+  /* 卡片与折叠分组 */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+  details.layer{border:1px solid var(--line);border-radius:16px;margin-top:14px;background:var(--card2);
+    overflow:hidden;transition:border-color .2s,box-shadow .2s}
+  details.layer[open]{border-color:var(--border);box-shadow:var(--shadow)}
+  details.layer>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:15.5px;font-weight:650;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;user-select:none;
+    transition:background .15s}
+  details.layer>summary::-webkit-details-marker{display:none}
+  details.layer>summary::before{content:"";width:4px;height:18px;border-radius:99px;flex:none;
+    background:linear-gradient(180deg,var(--accent2),var(--accent));opacity:.35;transition:opacity .2s}
+  details.layer[open]>summary::before{opacity:1}
+  details.layer>summary{ }
+  details.layer>summary::after{content:"›";font-size:20px;font-weight:600;line-height:1;color:var(--faint);
+    width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:var(--gray);border:1px solid var(--line);border-radius:50%;
+    transition:transform .25s,color .2s,background .2s;margin-left:auto}
+  details.layer[open]>summary::after{transform:rotate(90deg);color:var(--accent);background:var(--accent-soft)}
+  details.layer>summary:hover{background:var(--accent-soft)}
+  details.layer>summary:active{opacity:.8}
+  details.layer>.layerBody{padding:2px 16px 18px;border-top:1px solid var(--line)}
+  details.layer[open]>.layerBody{animation:layerIn .28s ease both}
+  @keyframes layerIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+  details.layer>.layerBody>h4:first-child{display:none}
+  .layerTitle{font-size:16px;font-weight:650;margin:18px 0 0}
+  @media(max-width:640px){.card{padding:16px 14px;border-radius:16px}main{padding:14px 10px 40px}
+    details.layer>.layerBody{padding:2px 12px 16px}details.layer>summary{padding:14px 12px}}
+
+  /* 布局小件 */
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .toolbar{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+  .toolbar .danger{grid-column:1/-1;display:flex;gap:8px}
+  .toolbar .danger button{flex:1}
+  @media(min-width:700px){.toolbar{grid-template-columns:1fr auto auto auto auto}.toolbar .danger{grid-column:auto}.toolbar .danger button{flex:none}}
+  .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+  .pager span{color:var(--muted);font-size:13.5px;min-width:130px;text-align:center}
+  .pager button{min-height:36px;padding:6px 15px}
+  .hidden{display:none!important}
+
+  /* 表格与应用列表 */
+  .tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px -16px 0;padding:0 16px}
+  .tableWrap.appsWrap{max-height:min(38vh,340px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:4px}
+  .tableWrap.appsWrap::-webkit-scrollbar{width:8px;height:8px}
+  .tableWrap.appsWrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  .tableWrap thead th{position:sticky;top:0;background:var(--card2);z-index:2}
+  table{border-collapse:collapse;width:100%;min-width:540px}
+  td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;white-space:nowrap;vertical-align:middle}
+  th{color:var(--faint);font-weight:650;font-size:12px;letter-spacing:.6px}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--accent-soft)}
+  tbody tr:last-child td{border-bottom:0}
+  td.url{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  td button{padding:5px 13px;min-height:32px;font-size:13px;margin-right:4px;border-radius:999px;box-shadow:none}
+  td button:last-child{margin-right:0}
+  img.icon{width:38px;height:38px;border-radius:10px;vertical-align:middle;display:block;background:var(--gray);
+    box-shadow:0 2px 8px -2px rgba(0,0,0,.25);object-fit:cover}
+  .badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:650;line-height:1.5;
+    padding:1px 8px;border-radius:999px;margin-left:5px;vertical-align:1px;word-break:break-all}
+  .badge.ok{background:var(--green-soft);color:var(--green)}
+  .badge.bad{background:var(--red-soft);color:var(--red)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber)}
+  .badge.muted{background:var(--gray);color:var(--muted)}
+
+  /* 概览与进度 */
+  #overviewBody{font-size:15.5px;line-height:2}
+  progress{width:100%;height:8px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--gray)}
+  progress::-webkit-progress-bar{background:var(--gray)}
+  progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
+  progress::-moz-progress-bar{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+
+  /* 登录页 */
+  #login{max-width:400px;margin:9vh auto 0;padding:30px 26px 26px;text-align:left;position:relative;overflow:hidden}
+  #login::before{content:"";position:absolute;inset:0 0 auto;height:4px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .loginIcon{width:72px;height:72px;border-radius:19px;display:block;margin:2px auto 16px;
+    box-shadow:0 14px 30px -10px rgba(13,148,136,.6)}
+  #login h3{text-align:center;font-size:20px;margin-bottom:4px}
+  #login .hint{text-align:center}
+  #loginBtn{width:100%;margin-top:8px;min-height:46px;font-size:15.5px;border-radius:13px}
+  .rememberRow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:14px;font-size:14.5px;cursor:pointer;
+    color:var(--text);font-weight:500}
+  .rememberRow input{width:20px;height:20px;flex:none}
+  .rememberRow .hint{font-size:12.5px;text-align:left;flex-basis:100%;margin-left:28px}
+
+  /* Toast 与页面内弹窗（内嵌 iframe 沙箱会拦截原生 confirm/alert/prompt，统一自绘） */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);
+    background:#0d2b27;color:#e6fff9;padding:11px 22px;border-radius:999px;font-size:14.5px;font-weight:550;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;
+    box-shadow:0 12px 32px -8px rgba(4,33,29,.55);max-width:90vw;text-align:center;border:1px solid rgba(45,212,191,.35)}
+  @media (prefers-color-scheme:dark){#toast{background:#e9f3f1;color:#0d2b27;border-color:transparent}}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #modalOverlay{position:fixed;inset:0;background:rgba(6,24,21,.5);backdrop-filter:blur(4px);
+    -webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:200;
+    animation:fadeIn .18s ease both}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  #modalBox{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:20px;
+    padding:22px 20px 18px;width:100%;max-width:420px;box-shadow:var(--shadow-lg);
+    animation:popIn .22s cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes popIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+  #modalText{white-space:pre-line;word-break:break-word;max-height:50vh;overflow-y:auto;
+    font-size:15px;line-height:1.6;margin:0 0 16px}
+  #modalInput{margin-bottom:14px}
+  #modalBtns{display:flex;gap:10px}
+  #modalBtns button{flex:1;min-height:46px;font-size:15px;border-radius:13px}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<header><div class="headWrap">
+  <span class="brand"><img src="/sourceicon.jpg" alt=""><b>青源 CyanSource</b><small>资源分发管理系统</small></span>
+  <nav id="nav" class="hidden">
+    <button class="gray" data-tab="overview" onclick="show('overview')">概览</button>
+    <button class="gray" data-tab="apps" onclick="show('apps')">应用</button>
+    <button class="gray" data-tab="udids" onclick="show('udids')">UDID</button>
+    <button class="gray" data-tab="settings" onclick="show('settings')">源设置</button>
+    <button class="gray" onclick="logout()">退出</button>
+  </nav></div>
+</header>
+<main>
+  <section id="login" class="card hidden">
+    <img class="loginIcon" src="/sourceicon.jpg" alt="">
+    <h3 id="loginTitle">管理员登录</h3>
+    <p class="hint" style="margin-top:-8px">青源 CyanSource · iOS 应用资源分发管理系统</p>
+    <p id="initTip" class="hidden">首次使用：请设置管理员密码（至少 8 位），设置后初始化入口自动关闭。</p>
+    <label>密码</label><input id="password" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <label class="rememberRow"><input id="rememberLogin" type="checkbox">保持登录 7 天 <span class="hint">（不勾选则下次打开需重新输入密码）</span></label>
+    <p class="msg" id="loginMsg"></p>
+    <button id="loginBtn" onclick="doLogin()">确定</button>
+  </section>
+
+  <section id="overview" class="card hidden"><h3>概览</h3><div id="overviewBody"></div>
+    <div class="row" style="margin-top:12px"><button class="gray" onclick="exportBackup()">导出备份 JSON</button></div>
+    <details class="layer">
+      <summary>今日额度用量（估算）</summary>
+      <div class="layerBody">
+    <p class="hint">估算值，以 Cloudflare 后台为准。按主要写入/拉取路径聚合计数（拉源攒批刷写），与真实账单可能有偏差；每天北京时间零点重置。</p>
+    <div id="usageBody" class="hint" style="white-space:pre-line;line-height:1.9">加载中…</div>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>操作日志</summary>
+      <div class="layerBody">
+    <p class="hint">记录登录、删除、导入、同步、改密、重置密钥等关键操作（不记录密码与 Token），保留 90 天/最近 5000 条。</p>
+    <div class="row"><button class="gray" onclick="loadOpLogs(1)">刷新日志</button></div>
+    <div id="opLogList" style="margin-top:10px"></div>
+    <div class="pager">
+      <button class="gray" onclick="loadOpLogs(opLogPage-1)">上一页</button>
+      <span id="opLogPageInfo"></span>
+      <button class="gray" onclick="loadOpLogs(opLogPage+1)">下一页</button>
+    </div>
+      </div>
+    </details>
+  </section>
+
+  <section id="apps" class="card hidden">
+    <h3>应用</h3>
+    <details class="layer" open>
+      <summary>应用列表</summary>
+      <div class="layerBody">
+    <div class="toolbar" style="margin-top:12px">
+      <input id="q" placeholder="搜索名称/版本/说明">
+      <button onclick="loadApps(1)">搜索</button>
+      <button onclick="editApp()">新增应用</button>
+      <div class="danger">
+        <button class="red" onclick="batchDelete()">删除所选</button>
+        <button class="red" onclick="clearAll()">清空全部应用</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="categoryFilter" style="flex:1;min-width:140px" onchange="loadApps(1)">
+        <option value="">全部分类</option>
+        <option value="__uncategorized__">未分类</option>
+      </select>
+      <select id="batchCategory" style="flex:1;min-width:140px"></select>
+      <button class="gray" onclick="batchSetCategory()">批量设分类</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="linkFilter" style="flex:1;min-width:140px" onchange="loadApps(1)">
+        <option value="">全部直链状态</option>
+        <option value="dead">只看失效</option>
+        <option value="unchecked">只看未检测</option>
+        <option value="unknown">只看未知</option>
+        <option value="ok">只看正常</option>
+      </select>
+      <select id="staleFilter" style="flex:1;min-width:140px" onchange="loadApps(1)">
+        <option value="">全部应用</option>
+        <option value="hidden">长期未更新（已隐藏）</option>
+        <option value="visible">只看源内可见</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="pinnedFilter" style="flex:1;min-width:140px" onchange="loadApps(1)">
+        <option value="">全部（置顶不限）</option>
+        <option value="1">只看置顶/精选</option>
+        <option value="0">只看未置顶</option>
+      </select>
+      <select id="iconFilter" style="flex:1;min-width:140px" onchange="loadApps(1)">
+        <option value="">全部图标状态</option>
+        <option value="dead">只看图标失效</option>
+        <option value="unchecked">只看图标未检测</option>
+        <option value="unknown">只看图标未知</option>
+        <option value="ok">只看图标正常</option>
+      </select>
+    </div>
+    <div class="tableWrap appsWrap"><table>
+      <thead><tr><th><input type="checkbox" id="selAll" title="全选本页" onchange="toggleAll(this)" style="width:auto"></th><th>图标</th><th>名称</th><th>版本</th><th>日期</th><th>操作</th></tr></thead>
+      <tbody id="appsBody"></tbody>
+    </table></div>
+    <div class="pager">
+      <button class="gray" onclick="loadApps(page-1)">上一页</button>
+      <span id="pageInfo"></span>
+      <button class="gray" onclick="loadApps(page+1)">下一页</button>
+    </div>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>分类管理</summary>
+      <div class="layerBody">
+    <p class="hint">默认 5 个分类：游戏、社交、影音、办公、其他。导入/同步/上传时没分类的应用会按下面关键词自动分类，已有分类（含手动改的）不会被覆盖。</p>
+    <p id="categoryCounts" class="hint" style="white-space:pre-line"></p>
+    <label>自动分类规则（每行一个分类：分类: 关键词1,关键词2，靠前的行优先）</label>
+    <textarea id="categoryRules" rows="6" placeholder="游戏: 王者荣耀,原神&#10;社交: 微信,QQ&#10;影音: 抖音,视频,音乐&#10;办公: 钉钉,文档&#10;其他:"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button onclick="saveCategoryRules()">保存分类规则</button>
+      <button class="gray" onclick="autoCategorize()">自动分类未分类应用</button>
+    </div>
+    <p class="hint">一键自动分类只处理未分类应用，预计写入行数等于未分类条数；D1 免费版每日写入上限 10 万行，执行前会先预览确认。</p>
+    <p class="msg" id="categoryMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>重复应用清理</summary>
+      <div class="layerBody">
+    <p class="hint">同名多行（同名不同版本并存、同名同版本完全重复）只保留一条：置顶优先，其次最高版本、同版本直链正常与最新日期优先。删除的旧链接进失效黑名单防同步加回（与保留条目同链接的完全重复不进黑名单）。先预览确认再分批删除。</p>
+    <div class="row" style="margin-top:10px">
+      <button class="gray" onclick="previewDuplicates()">扫描重复应用</button>
+      <button class="red hidden" id="dupApplyBtn" onclick="applyDuplicates()">清理重复应用</button>
+    </div>
+    <p id="dupMsg" class="hint" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>直链检测</summary>
+      <div class="layerBody">
+    <p class="hint">检测下载直链是否失效，检测本身只标记。判定防误杀：只有 404/410 和无链接算失效，403/防盗链/超时算「未知」，蓝奏云需解析跳过检测。失效应用在列表里标红「失效」，可用上方筛选只看失效。扫描时顺带检测图标链接（同判定防误杀）：图标失效的源里自动换本站默认图标，列表标「图标失效」可筛选。</p>
+    <p id="linkCounts" class="hint" style="white-space:pre-line"></p>
+    <p id="linkScanStatus" class="hint" style="white-space:pre-line"></p>
+    <div class="row" style="margin-top:10px">
+      <button onclick="checkLinksPage()">检测本页</button>
+      <button class="gray" onclick="checkLinksSelected()">检测勾选</button>
+      <button class="gray" id="linkScanBtn" onclick="scanAllLinks()">开始全量扫描</button>
+      <button class="red hidden" id="linkScanStopBtn" onclick="stopLinkScan()">停止扫描</button>
+      <button class="red" id="deleteDeadBtn" onclick="deleteDeadApps()">一键下架失效应用</button>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="linkAutoScanEnabled" type="checkbox" style="width:auto" onchange="saveLinkAutoScan()">
+      <span>每天自动全量扫描（北京时间 <select id="linkAutoScanHour" onchange="saveLinkAutoScan()" style="width:auto"></select> 点，跳过已知失效）</span>
+    </label>
+    <p class="hint">每天到点自动启动一次后台全量扫描（同一天只跑一次；手动扫描运行中撞上则跳过当天、顺延次日）。额度：每天写入约等于待检条数（D1 免费版每日写入上限 10 万行）。</p>
+    <p id="linkAutoScanStatus" class="hint" style="white-space:pre-line"></p>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="syncDeleteDeadEnabled" type="checkbox" style="width:auto" onchange="saveSyncDeleteDead()">
+      <span>同步时删除确认失效的应用</span>
+    </label>
+    <p class="hint">开启后（默认开）：手动「立即同步」和定时同步时，已判定失效（404/410/无链接）的应用若在源里仍是同一条失效链接，确认仍失效，直接删除该条目；源里换了新链接或新版本则照常更新保留；应用没出现在该源里不动（手动添加/其他源的保留）；「未知」（403/超时/蓝奏云）和未检测的永不删除；源抓取失败时不删任何东西。同步结果会显示本次删除失效应用多少条。</p>
+    <p class="hint" style="margin-top:14px"><b>失效黑名单</b>：一键下架/同步删除的失效应用会记下「名称+链接」，同步和导入再遇到完全相同的直接跳过、不加回；换了新链接正常加回。普通手动删除不进黑名单。</p>
+    <p id="deadLinkCounts" class="hint"></p>
+    <div class="row" style="margin-top:10px">
+      <input id="deadLinkQ" placeholder="搜索黑名单名称/链接" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')loadDeadLinks(1)">
+      <button class="gray" onclick="loadDeadLinks(1)">搜索</button>
+      <button class="red" onclick="clearDeadLinks()">清空黑名单</button>
+    </div>
+    <div id="deadLinkList" style="margin-top:10px"></div>
+    <div class="pager">
+      <button class="gray" onclick="loadDeadLinks(deadLinkPage-1)">上一页</button>
+      <span id="deadLinkPageInfo"></span>
+      <button class="gray" onclick="loadDeadLinks(deadLinkPage+1)">下一页</button>
+    </div>
+    <p class="msg" id="linkMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>备份导出</summary>
+      <div class="layerBody">    <p class="hint">导出全部应用与源设置（不含密码、源密钥和 GitHub 上传/抓取 Token）为 JSON 文件，恢复时用下面的粘贴导入或本地文件导入即可（含失效黑名单）。清空或大批量操作前建议先备份。</p>
+    <button class="gray" onclick="exportBackup()">导出备份 JSON</button>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>本地文件 / 文件夹批量上传</summary>
+      <div class="layerBody">    <p class="hint">可多选 .json / .txt 源文件（主流源格式）和 .ipa 文件，也可整文件夹上传。iPhone Safari 不支持选文件夹时，请用「选择文件」多选。.ipa 会上传到已配置的文件托管（R2 或 GitHub Releases，单文件上限 95MB，超限请直接上传到托管仓库后把下载直链填进应用条目），导入前会先预览条数，确认后再写入。同名应用上传新版本会自动更新源里那条（不新增重复），旧版本文件保留在托管仓库可回滚；同名同版本重复上传覆盖文件、直链不变。</p>
+    <label>下载地址模板（.ipa 未配置文件托管时用，{filename} 会替换为文件名）</label>
+    <input id="downloadTemplate" placeholder="https://example.com/ipa/{filename}">
+    <div class="row" style="margin-top:10px">
+      <button onclick="$('localFiles').click()">选择文件（可多选）</button>
+      <button class="gray" onclick="$('localFolder').click()">选择文件夹</button>
+    </div>
+    <input id="localFiles" type="file" multiple accept=".json,.txt,.ipa,application/json,text/plain" class="hidden" onchange="handleLocalFiles(this.files);this.value=''">
+    <input id="localFolder" type="file" multiple webkitdirectory accept=".json,.txt,.ipa,application/json,text/plain" class="hidden" onchange="handleLocalFiles(this.files);this.value=''">
+    <p class="msg" id="localMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>从源地址抓取导入</summary>
+      <div class="layerBody">    <p class="hint">支持主流源地址格式（数组、apps、data、list、results 结构及 AltStore/SideStore 格式），也支持 GitHub 仓库地址直接抓取、GitHub 文件页地址和 raw 直链。导入前先预览确认。</p>
+    <div class="row">
+      <input id="importUrl" placeholder="https://example.com/source.json 或 https://github.com/owner/repo" style="flex:1;min-width:200px">
+      <button onclick="importFromUrl()">预览并导入</button>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="importAddToSync" type="checkbox" style="width:auto">
+      <span>同时加入自动同步列表（导入成功后加入，不改变自动同步开关）</span>
+    </label>
+    <p class="msg" id="importUrlMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>批量导入（粘贴 JSON）</summary>
+      <div class="layerBody">    <textarea id="importText" rows="4" placeholder='[{"name":"我的应用","version":"1.0","downloadURL":"https://…"}] 或 {"apps":[...]}'></textarea>
+    <button onclick="importApps()">预览并导入</button>
+      </div>
+    </details>
+  </section>
+
+  <section id="editor" class="card hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="editorTitle" style="margin:0">编辑应用</h3>
+      <button class="gray" onclick="show('apps')">← 返回</button>
+    </div>
+    <div id="editorFields"></div>
+    <p class="msg" id="editorMsg"></p>
+    <div class="row">
+      <button onclick="saveApp()">保存</button>
+      <button class="gray" onclick="checkLink()">直链抽检</button>
+      <button class="gray" data-tab="apps" onclick="show('apps')">返回</button>
+    </div>
+  </section>
+
+  <section id="udids" class="card hidden">
+    <h3>UDID 监控</h3>
+    <div class="row">
+      <input id="udidQ" placeholder="搜索 UDID / 原因" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')loadUdids()">
+      <button onclick="loadUdids()">搜索</button>
+    </div>
+    <div class="tableWrap"><table>
+      <thead><tr><th>UDID</th><th>IP 数</th><th>状态</th><th>原因</th><th>操作</th></tr></thead>
+      <tbody id="udidsBody"></tbody>
+    </table></div>
+  </section>
+
+  <section id="settings" class="card hidden">
+    <h3>源设置</h3>
+    <details class="layer" open>
+      <summary>基本设置</summary>
+      <div class="layerBody">
+    <div id="settingsFields"></div>
+    <button onclick="saveSettings()" style="margin-top:14px">保存设置</button>
+      </div>
+    </details>
+    <p class="msg" id="settingsMsg"></p>
+    <details class="layer">
+      <summary>隐藏长期未更新应用</summary>
+      <div class="layerBody">
+    <p class="hint">开启后，版本日期超过所选月数没更新的应用不出现在源里（两个源地址都一样），数据保留在后台不删除；同步到新版本后自动恢复显示。没有日期的应用不会被隐藏；置顶/精选应用豁免隐藏（置顶即想展示）。关闭开关立即全部恢复。</p>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="hideStaleEnabled" type="checkbox" style="width:auto">
+      <span>隐藏长期未更新应用</span>
+    </label>
+    <label>超过几个月未更新就隐藏（1～36，默认 6）</label>
+    <input id="hideStaleMonths" type="number" min="1" max="36" step="1" value="6">
+    <div class="row" style="margin-top:10px">
+      <button onclick="saveStaleHide()">保存隐藏设置</button>
+    </div>
+    <p class="msg" id="staleHideMsg"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>源私密化</summary>
+      <div class="layerBody">    <p id="sourceKeyStatus" class="hint"></p>
+    <div id="privateUrlRow" class="row hidden">
+      <input id="privateUrl" readonly style="flex:1;min-width:200px">
+      <button class="gray" onclick="copyPrivateUrl()">复制私密源地址</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="genKeyBtn" onclick="genSourceKey()">生成密钥并开启私密</button>
+      <button id="clearKeyBtn" class="red hidden" onclick="clearSourceKey()">关闭私密（恢复公开）</button>
+    </div>
+    <p class="msg" id="sourceKeyMsg"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>客户端源地址</summary>
+      <div class="layerBody">
+    <p class="hint">把对应地址填到签名工具的「添加源/订阅源」里即可。开启私密后地址自带密钥，不要把带密钥的地址发给别人。</p>
+    <label>eSign / N1 格式（全能签、轻松签、eSign 等）</label>
+    <div class="row">
+      <input id="clientUrlEsign" readonly style="flex:1;min-width:200px">
+      <button class="gray" onclick="copyClientUrl('clientUrlEsign')">复制</button>
+    </div>
+    <label>AltStore 格式（AltStore、SideStore、Feather 等）</label>
+    <div class="row">
+      <input id="clientUrlAlt" readonly style="flex:1;min-width:200px">
+      <button class="gray" onclick="copyClientUrl('clientUrlAlt')">复制</button>
+    </div>
+    <p class="msg" id="clientUrlMsg"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>GitHub 文件托管</summary>
+      <div class="layerBody">    <p class="hint">本地上传的 .ipa 存到 GitHub 仓库的 Releases 里生成下载直链，单文件上限 95MB，超限请直接上传到托管仓库后把下载直链填进应用条目。注意：托管仓库是公开的，直链任何人拿到都能下载，只放自己的公开应用，私密/赞助包不要放。</p>
+    <p class="hint">Token 创建：GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token，只选下面的托管仓库，Contents 权限设为 Read and write，建议设置过期时间。创建后粘贴到这里保存，不要发到聊天里。</p>
+    <label>托管仓库（owner/repo）</label>
+    <input id="githubRepo" placeholder="shiren23333/my-source-files" autocomplete="off">
+    <label>GitHub Token（只写不回显，留空表示不修改）</label>
+    <input id="githubToken" type="password" placeholder="粘贴 fine-grained Token" autocomplete="off">
+    <p id="githubStatus" class="hint"></p>
+    <div class="row">
+      <button onclick="saveGithubHosting()">保存托管设置</button>
+      <button class="gray" id="githubTestBtn" onclick="testGithubHosting()">测试连接</button>
+      <button class="red" id="githubClearBtn" onclick="clearGithubToken()">清除 Token</button>
+    </div>
+    <p class="msg" id="githubMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>定时自动同步</summary>
+      <div class="layerBody">    <p class="hint">开启后按所选频率自动从下面每个源地址依次同步：同名应用版本变化则更新，不存在则新增，源里没有的应用不会删除（手动添加的保留）；例外：已判定直链失效且源里仍是同一条失效链接的应用，同步时会删除（可在「应用 → 直链检测」里关掉）。某个源失败不影响其他源，失效的源会在地址下方标红提示。</p>
+    <label>GitHub 抓取 Token（只写不回显，留空表示不修改）</label>
+    <p class="hint">抓取 GitHub 仓库/Releases 时带上，避免未认证接口限流。建议单独创建只读公开仓库的 fine-grained Token；它与上面「GitHub 文件托管」的上传 Token 完全分开，不要混用。创建后粘贴到这里保存，不要发到聊天里。</p>
+    <input id="githubFetchToken" type="password" placeholder="粘贴只读公开仓库 Token" autocomplete="off">
+    <p id="githubFetchStatus" class="hint"></p>
+    <div class="row">
+      <button onclick="saveGithubFetchToken()">保存抓取 Token</button>
+      <button class="red" id="githubFetchClearBtn" onclick="clearGithubFetchToken()">清除抓取 Token</button>
+    </div>
+    <p class="msg" id="githubFetchMsg"></p>
+    <label>同步源地址（最多 50 个，支持主流源格式与 GitHub 仓库地址）<span id="syncUrlCount"></span></label>
+    <div id="syncUrlRows"></div>
+    <button class="gray" id="addSyncBtn" onclick="addSyncUrlRow()">＋ 添加源地址</button>
+    <label>同步频率（小时，最低 2 小时，最高 72 小时即 3 天）</label>
+    <input id="syncInterval" type="number" min="2" max="72" step="1" value="24" oninput="renderSyncEnabledLabel()">
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="syncEnabled" type="checkbox" style="width:auto"> <span id="syncEnabledLabel">开启自动同步（每 24 小时一次）</span>
+    </label>
+    <p id="lastSyncInfo" class="hint" style="white-space:pre-line;word-break:break-all"></p>
+    <div class="row">
+      <button onclick="saveSyncSettings()">保存同步设置</button>
+      <button class="gray" id="syncCheckBtn" onclick="checkSyncSources()">检测源地址</button>
+      <button class="gray" id="syncNowBtn" onclick="syncNow()">立即同步</button>
+    </div>
+    <p class="msg" id="syncMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>自动备份</summary>
+      <div class="layerBody">
+    <p class="hint">每天把备份 JSON（与手动导出同内容，不含密码、源密钥和各 Token）存到 GitHub 私有仓库，保留最近 N 份自动删旧。需要你另建一个<b>私有</b>备份仓库，并单独创建只限该仓库、Contents 读写的 fine-grained Token 填在这里；与文件托管上传 Token、抓取 Token 完全分开，不要混用。未配置时不会运行。</p>
+    <p class="hint">配置步骤：GitHub 新建 Private 仓库（如 my-source-backup）→ Settings → Developer settings → Fine-grained tokens → Generate new token，只选该仓库，Contents 设 Read and write → 把仓库和 Token 填到下面保存，点「测试连接」验证，再开启自动备份。</p>
+    <label>备份仓库（owner/repo，须私有）</label>
+    <input id="backupRepo" placeholder="例如 owner/my-source-backup（灰色为示例，需自己填写）" autocomplete="off">
+    <label>备份 Token（只写不回显，留空表示不修改）</label>
+    <input id="backupToken" type="password" placeholder="粘贴 fine-grained Token" autocomplete="off">
+    <p id="backupStatus" class="hint"></p>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+      <input id="backupEnabled" type="checkbox" style="width:auto">
+      <span>开启每天自动备份（北京时间 <select id="backupHour" style="width:auto"></select> 点）</span>
+    </label>
+    <label>保留最近几份（1～30，默认 7）</label>
+    <input id="backupKeep" type="number" min="1" max="30" step="1" value="7">
+    <p id="backupLast" class="hint" style="white-space:pre-line;word-break:break-all"></p>
+    <div class="row" style="margin-top:10px">
+      <button id="backupSaveBtn" onclick="saveBackup()">保存备份设置</button>
+      <button class="gray" id="backupTestBtn" onclick="testBackup()">测试连接</button>
+      <button class="gray" id="backupRunBtn" onclick="runBackupNow()">立即备份</button>
+      <button class="red hidden" id="backupClearBtn" onclick="clearBackupToken()">清除 Token</button>
+    </div>
+    <p class="msg" id="backupMsg" style="white-space:pre-line;word-break:break-all"></p>
+      </div>
+    </details>
+    <details class="layer">
+      <summary>修改管理密码</summary>
+      <div class="layerBody">    <label>原密码</label><input id="oldPw" type="password">
+    <label>新密码（至少 8 位）</label><input id="newPw" type="password">
+    <button onclick="changePw()">修改密码</button>
+      </div>
+    </details>
+  </section>
+</main>
+<div id="modalOverlay" class="hidden" role="dialog" aria-modal="true">
+  <div id="modalBox">
+    <p id="modalText"></p>
+    <input id="modalInput" class="hidden">
+    <label id="modalCheckRow" class="hidden" style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:12px 0">
+      <input id="modalCheck" type="checkbox" style="width:auto">
+      <span id="modalCheckLabel"></span>
+    </label>
+    <div id="modalBtns">
+      <button id="modalCancel" class="gray">取消</button>
+      <button id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const PAGE_SIZE=10;
+let initialized=false,page=1,totalPages=1,totalApps=0,editingId=null;
+let categoryList=["游戏","社交","影音","办公","其他"],categoriesLoaded=false,categoriesLoadedAt=0;
+let currentPageIds=[];
+const CATEGORY_ORDER=["游戏","社交","影音","办公","其他"];
+const sortCategories=list=>[...list].sort((a,b)=>{
+  const ia=CATEGORY_ORDER.indexOf(a),ib=CATEGORY_ORDER.indexOf(b);
+  return (ia<0?99:ia)-(ib<0?99:ib)});
+const FIELDS=[["name","名称"],["type","类型"],["version","版本"],["versionDate","版本日期"],["versionDescription","更新说明"],["lock","锁定(0/1)"],["downloadURL","下载直链"],["isLanZouCloud","蓝奏云(0/1)"],["iconURL","图标地址"],["tintColor","主题色"],["size","大小(字节)"],["bundleIdentifier","Bundle ID（AltStore/SideStore/Feather 用，留空自动占位）"]];
+// payURL/unlockURL 输入框已隐藏（用不到）；数据字段与源输出保留，恢复显示把两项加回 SETTINGS 即可
+const SETTINGS=[["name","源名称"],["message","公告模板 {udid} {refresh} {newCount} {updatedCount} {appsCount}"],["identifier","源标识"],["subtitle","源副标题（AltStore 等客户端显示）"],["description","源简介（AltStore 等客户端显示）"],["website","源网站 website（留空用本站域名）"],["tintColor","源主题色 tintColor（6 位十六进制，如 14B8A6）"],["maxIpsPerUdid","单 UDID 最大 IP 数"],["maxUdidsPerIp","单 IP 最大 UDID 数"]];
+async function api(path,opt={}){let r;
+  try{r=await fetch(path,{headers:{"content-type":"application/json"},...opt})}
+  catch(e){throw new Error("网络连接失败（"+(e.message||"Load failed")+"），请检查网络后重试")}
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("请求失败（"+r.status+"）"));return d}
+function show(id){for(const s of["login","overview","apps","editor","udids","settings"])$(s).classList.toggle("hidden",s!==id);
+  if(id==="overview")loadOverview();if(id==="apps")loadApps(page);if(id==="udids")loadUdids();if(id==="settings")loadSettings();
+  location.hash=id;document.querySelectorAll("nav button[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id))}
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
+// 自绘弹窗（Promise 化）：替代原生 confirm/alert/prompt，内嵌 iframe 里也能用
+let modalResolve=null;
+function closeModal(value){$("modalOverlay").classList.add("hidden");
+  const r=modalResolve;modalResolve=null;if(r)r(value)}
+function openModal(text,{danger=false,okText="确定",showCancel=true,input=null,checkbox=null}={}){
+  if(modalResolve)closeModal(input!==null?null:false);
+  return new Promise(resolve=>{modalResolve=resolve;
+    $("modalText").textContent=text;
+    const inp=$("modalInput");
+    inp.classList.toggle("hidden",input===null);
+    if(input!==null)inp.value=input;
+    $("modalCheckRow").classList.toggle("hidden",!checkbox);
+    if(checkbox){$("modalCheck").checked=checkbox.checked!==false;
+      $("modalCheckLabel").textContent=checkbox.label||""}
+    const ok=$("modalOk");ok.textContent=okText;
+    ok.className=danger?"red":"";
+    $("modalCancel").classList.toggle("hidden",!showCancel);
+    $("modalOverlay").classList.remove("hidden");
+    setTimeout(()=>{if(input!==null){inp.focus();inp.select()}else ok.focus()},30)})}
+const askConfirm=(text,opts={})=>openModal(text,opts);
+const askAlert=text=>openModal(text,{showCancel:false});
+const askPrompt=(text,initial="")=>openModal(text,{input:initial});
+$("modalOk").onclick=()=>closeModal(
+  !$("modalCheckRow").classList.contains("hidden")
+    ?{ok:true,checked:$("modalCheck").checked}
+    :$("modalInput").classList.contains("hidden")?true:$("modalInput").value);
+$("modalCancel").onclick=()=>closeModal($("modalInput").classList.contains("hidden")?false:null);
+$("modalOverlay").addEventListener("click",e=>{if(e.target===$("modalOverlay"))
+  closeModal($("modalInput").classList.contains("hidden")?false:null)});
+$("modalInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("modalOk").click()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modalOverlay").classList.contains("hidden"))
+  closeModal($("modalInput").classList.contains("hidden")?false:null)});
+const SESSION_FLAG="ms_admin_session_active";
+async function boot(){let st=await api("/api/status");initialized=st.initialized;
+  // 未勾选保持登录的会话：同一次打开期间 sessionStorage 有标志（刷新不重登）；
+  // 新开页面/重进空间/新标签标志不存在，即使 cookie 被浏览器恢复也强制重新登录。
+  if(st.authed&&st.remember===false&&!sessionStorage.getItem(SESSION_FLAG)){
+    await api("/api/logout",{method:"POST"}).catch(()=>{});
+    st={initialized:st.initialized,authed:false,remember:null}}
+  if(st.authed){$("nav").classList.remove("hidden");
+    const tab=(location.hash||"").slice(1);
+    show(["overview","apps","udids","settings"].includes(tab)?tab:"overview")}
+  else{sessionStorage.removeItem(SESSION_FLAG);
+    $("loginTitle").textContent=initialized?"管理员登录":"设置管理员密码";
+    $("initTip").classList.toggle("hidden",initialized);show("login")}
+  return st.authed}
+async function doLogin(){const btn=$("loginBtn");if(btn.disabled)return;
+  if(!$("password").value){$("loginMsg").textContent="请输入密码";return}
+  btn.disabled=true;btn.textContent=initialized?"登录中…":"设置中…";$("loginMsg").textContent="";
+  const wasInit=!initialized;
+  const remember=$("rememberLogin").checked;
+  try{await api(initialized?"/api/login":"/api/init",{method:"POST",body:JSON.stringify({password:$("password").value,remember})});
+    $("password").value="";
+    if(remember)sessionStorage.removeItem(SESSION_FLAG);
+    else sessionStorage.setItem(SESSION_FLAG,"1");
+    if(await boot())toast(wasInit?"密码设置成功，已登录":"登录成功");
+    else $("loginMsg").textContent="登录成功但浏览器没存住登录状态，请点顶部「新窗口打开后台」再登录"}
+  catch(e){$("loginMsg").textContent=(initialized?"登录失败：":"设置失败：")+e.message}
+  finally{btn.disabled=false;btn.textContent="确定"}}
+async function logout(){sessionStorage.removeItem(SESSION_FLAG);await api("/api/logout",{method:"POST"});location.reload()}
+async function loadOverview(){const d=await api("/api/overview");
+  $("overviewBody").innerHTML=`应用 ${d.apps} 个 · UDID ${d.udids} 个 · 已拉黑 ${d.blocked} 个 · 累计拉取 ${d.accesses} 次`
+    +`<br>源内可见 ${d.visibleApps??d.apps} 个 · 长期未更新已隐藏 ${d.hiddenApps||0} 个`
+    +(d.hideStaleEnabled?`（超过 ${d.hideStaleMonths||6} 个月未更新，置顶豁免）`:"（隐藏未开启）")
+    +`<br>置顶/精选 ${d.pinnedApps||0} 个 · 直链失效 <b style="color:var(--red)">${d.deadLinks||0}</b> 个 · 未检测 ${d.uncheckedLinks||0} 个`
+    +`<br>图标失效 ${d.iconDead||0} 个（源里自动换默认图标）· 图标未检测 ${d.iconUnchecked||0} 个`;
+  renderUsage(d.usage);loadOpLogs(opLogPage)}
+function renderUsage(u){
+  const el=$("usageBody");if(!el)return;
+  if(!u){el.textContent="暂无用量数据";return}
+  const row=(label,v,limit,pct)=>`${label}：约 ${v.toLocaleString()} / ${limit.toLocaleString()}（${pct}%）`;
+  el.textContent=`${u.date}（北京时间）估算用量，以 Cloudflare 后台为准\n`
+    +row("D1 写入行数",u.d1Writes,u.limits.d1Writes,u.percent.d1Writes)+"\n"
+    +row("D1 读取行数",u.d1Reads,u.limits.d1Reads,u.percent.d1Reads)+"\n"
+    +row("Workers 请求",u.workerRequests,u.limits.workerRequests,u.percent.workerRequests)
+    +`（其中源拉取约 ${u.sourcePulls.toLocaleString()} 次）\n`
+    +row("队列操作",u.queueOps,u.limits.queueOps,u.percent.queueOps)}
+let opLogPage=1,opLogPages=1;
+async function loadOpLogs(p){
+  opLogPage=Math.min(Math.max(1,p||1),opLogPages||1);
+  try{const d=await api(`/api/op-logs?page=${opLogPage}&pageSize=10`);
+    opLogPages=Math.max(1,Math.ceil(d.total/10));
+    if(opLogPage>opLogPages){opLogPage=opLogPages;return loadOpLogs(opLogPage)}
+    $("opLogPageInfo").textContent=`第 ${opLogPage}/${opLogPages} 页，共 ${d.total} 条`;
+    $("opLogList").innerHTML=d.items.length?d.items.map(x=>
+      `<div style="margin-bottom:8px;word-break:break-all"><b>${esc(x.action)}</b>`
+      +`${x.detail?` <span class="hint">${esc(x.detail)}</span>`:""}`
+      +`<div class="hint" style="font-size:12px">${esc(new Date(x.ts).toLocaleString())}${x.ip?` · ${esc(x.ip)}`:""}</div></div>`).join("")
+      :`<p class="hint">暂无操作日志</p>`}
+  catch(e){$("opLogList").innerHTML=`<p class="hint">日志加载失败：${esc(e.message)}</p>`}}
+async function loadCategories(force=false){
+  if(categoriesLoaded&&!force&&Date.now()-categoriesLoadedAt<30000)return;
+  try{const d=await api("/api/categories");categoriesLoaded=true;categoriesLoadedAt=Date.now();
+    categoryList=sortCategories(d.categories.map(c=>c.name));
+    const cur=$("categoryFilter").value;
+    $("categoryFilter").innerHTML=`<option value="">全部分类</option><option value="__uncategorized__">未分类（${d.uncategorized}）</option>`
+      +sortCategories(d.categories.map(c=>c.name)).map(name=>{
+        const c=d.categories.find(x=>x.name===name);
+        return `<option value="${esc(name)}">${esc(name)}（${c?c.count:0}）</option>`}).join("");
+    $("categoryFilter").value=[...$("categoryFilter").options].some(o=>o.value===cur)?cur:"";
+    $("batchCategory").innerHTML=categoryList.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")
+      +`<option value="__custom__">自定义分类…</option>`;
+    if(!$("categoryRules").value||$("categoryRules").value===window._lastRulesText)
+      $("categoryRules").value=d.rulesText||"";
+    window._lastRulesText=d.rulesText||"";
+    $("categoryCounts").textContent="各分类条数："+sortCategories(d.categories.map(c=>c.name))
+      .map(name=>{const c=d.categories.find(x=>x.name===name);return `${name} ${c?c.count:0}`}).join(" · ")
+      +` · 未分类 ${d.uncategorized} · 共 ${d.total} 条`;
+  }catch(e){$("categoryMsg").textContent="分类加载失败："+e.message}}
+async function saveCategoryRules(){
+  try{await api("/api/categories",{method:"PUT",body:JSON.stringify({rulesText:$("categoryRules").value})});
+    await loadCategories(true);
+    $("categoryMsg").textContent="分类规则已保存（新导入/同步的应用按新规则自动分类，已有分类不变）"}
+  catch(e){$("categoryMsg").textContent="保存失败："+e.message}}
+async function autoCategorize(){
+  try{$("categoryMsg").textContent="预览中…";
+    const p=await api("/api/categories/auto-preview",{method:"POST"});
+    if(!p.total){$("categoryMsg").textContent="没有未分类应用了";return}
+    const breakdown=p.breakdown.map(b=>`${b.category} ${b.count} 条`).join("、");
+    if(!await askConfirm(`将自动分类 ${p.total} 条未分类应用：\n${breakdown}\n\n预计写入数据库 ${p.estimatedRows} 行（D1 免费版每日写入上限 10 万行）。已有分类不会被覆盖。\n\n确认执行吗？`)){
+      $("categoryMsg").textContent="已取消";return}
+    let done=0;const agg={};
+    while(true){
+      const d=await api("/api/categories/auto-apply",{method:"POST",
+        body:JSON.stringify({limit:2000})});
+      done+=d.updated;
+      for(const b of d.breakdown)agg[b.category]=(agg[b.category]||0)+b.count;
+      $("categoryMsg").textContent=`自动分类中：已分类 ${done}/${p.total} 条…`;
+      if(!d.remaining||!d.updated)break;
+    }
+    $("categoryMsg").textContent=`已自动分类 ${done} 条：`
+      +Object.entries(agg).map(([c,n])=>`${c} ${n} 条`).join("、");
+    await loadCategories(true);await loadApps(page);
+  }catch(e){$("categoryMsg").textContent="自动分类失败："+e.message}}
+let dupPreview=null;
+async function previewDuplicates(){
+  $("dupMsg").textContent="扫描中…";
+  try{const d=await api("/api/apps/duplicates/preview",{method:"POST",body:"{}"});
+    dupPreview=d;
+    $("dupApplyBtn").classList.toggle("hidden",!d.deleteCount);
+    if(!d.deleteCount){$("dupMsg").textContent="没有同名重复应用，无需清理";return}
+    const lines=d.groups.slice(0,20).map(g=>
+      `${g.name}：保留 ${g.keep.version||"（无版本）"}${g.keep.pinned?"（置顶）":""}，删除 ${g.remove.length} 条（${g.remove.map(r=>r.version||"无版本").join("、")}）`);
+    $("dupMsg").textContent=`发现 ${d.groupCount} 组同名重复，将删除 ${d.deleteCount} 条，保留每组一条。\n`
+      +lines.join("\n")+(d.truncated||d.groups.length>20?"\n…（只显示前 20 组）":"")
+      +"\n删除的旧链接进失效黑名单防同步加回。确认无误点「清理重复应用」。"}
+  catch(e){$("dupMsg").textContent="扫描失败："+e.message}}
+let dupApplying=false;
+async function applyDuplicates(){
+  if(dupApplying||!dupPreview||!dupPreview.deleteCount)return;
+  if(!await askConfirm(`将删除 ${dupPreview.deleteCount} 条重复应用（${dupPreview.groupCount} 组同名各保留一条），删除的旧链接进失效黑名单。不可恢复，建议先备份导出。\n\n确认清理吗？`,
+    {danger:true,okText:"确认清理"}))return;
+  dupApplying=true;const btn=$("dupApplyBtn");btn.disabled=true;
+  let deleted=0,blacklisted=0;
+  try{while(true){
+      const d=await api("/api/apps/duplicates/apply",{method:"POST",body:JSON.stringify({limit:500})});
+      deleted+=d.deleted||0;blacklisted+=d.blacklisted||0;
+      $("dupMsg").textContent=`清理中：已删除 ${deleted}/${dupPreview.deleteCount} 条…`;
+      if(d.done||!d.deleted)break}
+    $("dupMsg").textContent=`清理完成：删除重复应用 ${deleted} 条，${blacklisted} 条旧链接已进失效黑名单`;
+    dupPreview=null;btn.classList.add("hidden");
+    await loadCategories(true);await loadApps(1)}
+  catch(e){$("dupMsg").textContent=`清理中断（已删除 ${deleted} 条）：`+e.message}
+  finally{dupApplying=false;btn.disabled=false}}
+async function batchSetCategory(){
+  const ids=[...document.querySelectorAll(".sel:checked")].map(x=>+x.value);
+  if(!ids.length){await askAlert("请先勾选应用");return}
+  let category=$("batchCategory").value;
+  if(category==="__custom__"){
+    category=((await askPrompt("输入自定义分类名：",""))||"").trim();
+    if(!category)return}
+  if(!await askConfirm(`把所选 ${ids.length} 条应用设为「${category}」分类吗？`))return;
+  try{const d=await api("/api/apps/batch-category",{method:"POST",body:JSON.stringify({ids,category})});
+    toast(`已设分类 ${d.updated} 条`);
+    await loadCategories(true);await loadApps(page)}
+  catch(e){await askAlert("批量设分类失败："+e.message)}}
+function renderLinkCounts(o){
+  if(!o)return;
+  $("linkCounts").textContent=`共 ${o.total} 条 · 直链失效 ${o.dead} · 正常 ${o.ok} · 未知 ${o.unknown} · 未检测 ${o.unchecked}`
+    +`\n图标失效 ${o.iconDead||0}（源里换默认图）· 图标未检测 ${o.iconUnchecked||0}`}
+let linkScanTimer=null;
+function renderLinkScan(job){
+  const el=$("linkScanStatus");if(!el)return;
+  const running=job&&job.status==="running";
+  $("linkScanBtn").classList.toggle("hidden",!!running);
+  $("linkScanStopBtn").classList.toggle("hidden",!running);
+  if(!job||job.status==="idle"){el.textContent="全量扫描：未开始（后台并行运行，关页面不中断）";return}
+  const label={running:"运行中",done:"已完成",stopped:"已停止"}[job.status]||job.status;
+  const started=job.startedAt?new Date(job.startedAt).toLocaleString():"";
+  el.textContent=`全量扫描：${label} · 已检 ${job.checked}/${job.total} · 失效 ${job.dead} · 正常 ${job.ok} · 未知 ${job.unknown} · 跳过已知失效 ${job.skippedDead}`
+    +(started?`\n开始时间 ${started}`:"")
+    +(job.status==="done"&&job.finishedAt?` · 完成 ${new Date(job.finishedAt).toLocaleString()}`:"")
+    +(running?"\n后台并行扫描中，关页面/退出后台不中断，回来刷新看进度":"");
+  if(running&&!linkScanTimer)
+    linkScanTimer=setInterval(()=>loadLinkStatus(),5000);
+  if(!running&&linkScanTimer){clearInterval(linkScanTimer);linkScanTimer=null}}
+for(let h=0;h<24;h++){const o=document.createElement("option");o.value=h;o.textContent=h;$("linkAutoScanHour").appendChild(o)}
+for(let h=0;h<24;h++){const o=document.createElement("option");o.value=h;o.textContent=h;$("backupHour").appendChild(o)}
+function renderLinkAutoScan(a){
+  if(!a)return;
+  $("linkAutoScanEnabled").checked=a.enabled!==false;
+  $("linkAutoScanHour").value=String(a.hour??3);
+  const el=$("linkAutoScanStatus");
+  if(!a.lastDate){el.textContent="上次自动扫描：暂无";return}
+  const j=a.lastJob;
+  el.textContent=`上次自动扫描：${a.lastDate}`
+    +(a.lastNote?`（${a.lastNote}）`:"")
+    +(j?` · ${{running:"运行中",done:"已完成",stopped:"已停止"}[j.status]||j.status} · 已检 ${j.checked}/${j.total} · 失效 ${j.dead}`:"")}
+async function loadLinkStatus(){
+  try{const d=await api("/api/link-check");renderLinkCounts(d);renderLinkScan(d.scan);
+    renderLinkAutoScan(d.autoScan);
+    $("syncDeleteDeadEnabled").checked=d.deleteDeadEnabled!==false;
+    if(d.blacklist!==undefined)$("deadLinkCounts").textContent=`失效黑名单共 ${d.blacklist} 条`;
+    loadDeadLinks(deadLinkPage)}
+  catch(e){$("linkMsg").textContent="直链状态加载失败："+e.message}}
+async function saveLinkAutoScan(){
+  try{await api("/api/settings",{method:"PUT",body:JSON.stringify(
+      {linkAutoScanEnabled:$("linkAutoScanEnabled").checked?"1":"0",
+       linkAutoScanHour:$("linkAutoScanHour").value})});
+    toast($("linkAutoScanEnabled").checked
+      ?`每天自动全量扫描已开启（北京时间 ${$("linkAutoScanHour").value} 点）`
+      :"每天自动全量扫描已关闭")}
+  catch(e){$("linkMsg").textContent="保存失败："+e.message;loadLinkStatus()}}
+async function saveSyncDeleteDead(){
+  try{await api("/api/settings",{method:"PUT",body:JSON.stringify(
+      {syncDeleteDeadEnabled:$("syncDeleteDeadEnabled").checked?"1":"0"})});
+    toast($("syncDeleteDeadEnabled").checked?"同步删除确认失效应用已开启":"同步删除确认失效应用已关闭")}
+  catch(e){$("linkMsg").textContent="保存失败："+e.message;loadLinkStatus()}}
+async function runLinkCheck(ids,label){
+  if(!ids.length){await askAlert("没有可检测的应用");return}
+  $("linkMsg").textContent=`${label}检测中（${ids.length} 条）…`;
+  try{const d=await api("/api/link-check",{method:"POST",body:JSON.stringify({ids})});
+    renderLinkCounts(d.overview);
+    $("linkMsg").textContent=`${label}完成：正常 ${d.ok} · 失效 ${d.dead} · 未知 ${d.unknown}`
+      +(d.skippedDead?` · 跳过已知失效 ${d.skippedDead} 条`:"")
+      +(d.dead?"\n失效："+d.results.filter(r=>r.linkStatus==="dead")
+        .map(r=>`${r.name}（${r.linkError}）`).join("、"):"");
+    await loadApps(page)}
+  catch(e){$("linkMsg").textContent="检测失败："+e.message}}
+const checkLinksPage=()=>runLinkCheck(currentPageIds,"本页");
+const checkLinksSelected=()=>runLinkCheck(
+  [...document.querySelectorAll(".sel:checked")].map(x=>+x.value),"勾选");
+async function stopLinkScan(){
+  try{const d=await api("/api/link-check/scan/stop",{method:"POST"});
+    renderLinkCounts(d.overview);renderLinkScan(d.job);
+    $("linkMsg").textContent="已停止全量扫描（已检部分保留，可重新开始）"}
+  catch(e){$("linkMsg").textContent="停止失败："+e.message}}
+async function scanAllLinks(){
+  let total=0,dead=0;
+  try{const d=await api("/api/link-check");total=d.total;dead=d.dead||0;
+    renderLinkCounts(d);renderLinkScan(d.scan);
+    if(d.scan&&d.scan.status==="running"){await askAlert("全量扫描已在后台运行中");return}}
+  catch(e){$("linkMsg").textContent="状态加载失败："+e.message;return}
+  const todo=Math.max(0,total-dead);
+  if(!todo){await askAlert("没有可扫描的应用（已知失效的跳过不重复检测）");return}
+  if(!await askConfirm(`全量扫描将在后台并行检测 ${todo} 条直链并顺带检测图标（已知失效 ${dead} 条跳过），关页面不中断，预计几分钟到十几分钟扫完。预计写入数据库约 ${todo} 行（D1 免费版每日写入上限 10 万行）。检测只标记（删除发生在下次同步确认仍失效时，可在下方开关关闭），可随时停止。\n\n确认开始吗？`))return;
+  try{const d=await api("/api/link-check/scan/start",{method:"POST"});
+    renderLinkCounts(d.overview);renderLinkScan(d.job);
+    $("linkMsg").textContent=d.alreadyRunning?"全量扫描已在后台运行中":"全量扫描已在后台启动，可关页面，回来刷新看进度";
+    loadLinkStatus()}
+  catch(e){$("linkMsg").textContent="启动扫描失败："+e.message}}
+let deletingDead=false;
+async function deleteDeadApps(){
+  if(deletingDead)return;
+  let total=0;
+  try{const d=await api("/api/link-check");total=d.dead||0;renderLinkCounts(d)}
+  catch(e){$("linkMsg").textContent="失效条数加载失败："+e.message;return}
+  if(!total){await askAlert("没有失效应用，无需下架");return}
+  const confirmRes=await askConfirm(`将删除全部 ${total} 条已判定失效的应用（404/410/无链接）。\n「未知」（403/超时/蓝奏云）和未检测的应用不会动。\n\n删除不可恢复，建议先到「备份导出」导出一份备份。\n\n确认删除吗？`,
+    {danger:true,okText:"确认删除",
+     checkbox:{label:"同时加入失效黑名单（同步不再加回）",checked:true}});
+  if(!confirmRes||!confirmRes.ok)return;
+  const addBlacklist=confirmRes.checked!==false;
+  deletingDead=true;const btn=$("deleteDeadBtn");btn.disabled=true;
+  let deleted=0;
+  try{
+    while(true){ // 分批删除并显示进度
+      const d=await api("/api/link-check/delete-dead",{method:"POST",body:JSON.stringify({limit:500,blacklist:addBlacklist})});
+      deleted+=d.deleted||0;renderLinkCounts(d.overview);
+      $("linkMsg").textContent=`下架失效应用中：已删除 ${deleted}/${total} 条…`;
+      if(d.done||!d.deleted)break;
+    }
+    $("linkMsg").textContent=addBlacklist
+      ?`已下架失效应用 ${deleted} 条，已记入失效黑名单（同步不再加回）`
+      :`已下架失效应用 ${deleted} 条（未加入黑名单，下次同步可能加回）`;
+    loadDeadLinks(1);
+    await loadCategories(true);await loadApps(1);
+  }catch(e){$("linkMsg").textContent=`下架中断（已删除 ${deleted}/${total} 条）：`+e.message;loadLinkStatus()}
+  finally{deletingDead=false;btn.disabled=false}}
+let deadLinkPage=1,deadLinkPages=1;
+async function loadDeadLinks(p){
+  deadLinkPage=Math.min(Math.max(1,p||1),deadLinkPages||1);
+  try{const q=encodeURIComponent(($("deadLinkQ")||{}).value||"");
+    const d=await api(`/api/link-check/dead-links?q=${q}&page=${deadLinkPage}&pageSize=10`);
+    deadLinkPages=Math.max(1,Math.ceil(d.total/10));
+    if(deadLinkPage>deadLinkPages){deadLinkPage=deadLinkPages;return loadDeadLinks(deadLinkPage)}
+    $("deadLinkCounts").textContent=`失效黑名单共 ${d.total} 条（搜索结果）`;
+    $("deadLinkPageInfo").textContent=`第 ${deadLinkPage}/${deadLinkPages} 页，共 ${d.total} 条`;
+    $("deadLinkList").innerHTML=d.items.length?d.items.map(x=>
+      `<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div style="flex:1;min-width:180px;word-break:break-all">${esc(x.name)}${x.version?` <span class="hint">${esc(x.version)}</span>`:""}
+          <div class="hint" style="font-size:12px">${esc(x.downloadURL||"（无链接）")}${x.deletedAt?` · ${esc(String(x.deletedAt).slice(0,10))}`:""}</div></div>
+        <button class="gray" onclick="removeDeadLink(${x.id})">移除</button></div>`).join("")
+      :`<p class="hint">黑名单为空</p>`}
+  catch(e){$("linkMsg").textContent="黑名单加载失败："+e.message}}
+async function removeDeadLink(id){
+  try{await api("/api/link-check/dead-links/"+id,{method:"DELETE"});
+    toast("已移除，下次同步可重新加回");loadDeadLinks(deadLinkPage)}
+  catch(e){$("linkMsg").textContent="移除失败："+e.message}}
+async function clearDeadLinks(){
+  if(!await askConfirm("清空失效黑名单后，被删的失效应用下次同步可能被重新加回，确定吗？",
+    {danger:true,okText:"清空黑名单"}))return;
+  try{const d=await api("/api/link-check/dead-links/clear",{method:"POST"});
+    toast(`已清空黑名单 ${d.cleared||0} 条`);loadDeadLinks(1)}
+  catch(e){$("linkMsg").textContent="清空失败："+e.message}}
+async function loadApps(p){await loadCategories();loadLinkStatus();
+  page=Math.min(Math.max(1,p),totalPages||1);
+  const cat=$("categoryFilter")?$("categoryFilter").value:"";
+  const lf=$("linkFilter")?$("linkFilter").value:"";
+  const sf=$("staleFilter")?$("staleFilter").value:"";
+  const pf=$("pinnedFilter")?$("pinnedFilter").value:"";
+  const icf=$("iconFilter")?$("iconFilter").value:"";
+  const d=await api(`/api/apps?q=${encodeURIComponent($("q").value)}&category=${encodeURIComponent(cat)}&linkStatus=${encodeURIComponent(lf)}&stale=${encodeURIComponent(sf)}&pinned=${encodeURIComponent(pf)}&iconStatus=${encodeURIComponent(icf)}&page=${page}&pageSize=${PAGE_SIZE}`);
+  currentPageIds=d.apps.map(a=>a.id);
+  totalApps=d.total;totalPages=Math.max(1,Math.ceil(d.total/PAGE_SIZE));$("pageInfo").textContent=`第 ${page}/${totalPages} 页，共 ${d.total} 条`;
+  $("selAll").checked=false;
+  $("appsBody").innerHTML=d.apps.map(a=>`<tr>
+    <td><input type="checkbox" class="sel" value="${a.id}" style="width:auto"></td>
+    <td>${a.iconURL?`<img class="icon" loading="lazy" src="${esc(a.iconURL)}">`:""}</td>
+    <td>${esc(a.name)}${Number(a.pinned)?` <span class="badge ok" title="置顶/精选：源里排最前，AltStore 进 featuredApps，豁免长期未更新隐藏">置顶</span>`:""}${a.iconStatus==="dead"?` <span class="badge bad" title="${esc((a.iconError||"")+"，源里已换默认图标")}">图标失效</span>`:""}${a.staleHidden?` <span class="badge warn" title="长期未更新，源里已隐藏（数据保留，同步到新版本自动恢复）">已隐藏</span>`:""}${a.linkStatus==="dead"?` <span class="badge bad" title="${esc((a.linkError||"")+(a.linkCheckedAt?" · "+a.linkCheckedAt.slice(0,10):""))}">失效</span>`:""}${a.linkStatus==="unknown"?` <span class="badge muted" title="${esc(a.linkError||"")}">未知</span>`:""}<div class="hint" style="font-size:12px">${esc(a.category||"未分类")}</div></td><td>${esc(a.version)}</td><td>${esc(String(a.versionDate||"").slice(0,10))}</td>
+    <td><button class="gray" onclick="togglePin(${a.id},${Number(a.pinned)?0:1})">${Number(a.pinned)?"取消置顶":"置顶"}</button>
+        <button class="gray" onclick="editApp(${a.id})">编辑</button>
+        <button class="red" onclick="delApp(${a.id},this)">删除</button></td></tr>`).join("")}
+async function togglePin(id,pinned){
+  try{await api(`/api/apps/${id}/pin`,{method:"POST",body:JSON.stringify({pinned})});
+    toast(pinned?"已置顶：源里排最前":"已取消置顶");await loadApps(page)}
+  catch(e){await askAlert("置顶操作失败："+e.message)}}
+async function editApp(id){await loadCategories();
+  editingId=id||null;const a=id?await api("/api/apps/"+id):{};
+  $("editorTitle").textContent=id?"编辑应用":"新增应用";
+  const cat=String(a.category||"");
+  const isCustom=!!cat&&!categoryList.includes(cat);
+  $("editorFields").innerHTML=FIELDS.map(([k,label])=>
+    `<label>${label}</label><input id="f_${k}" value="${esc(a[k]??"")}">`).join("")
+    +`<label>分类（新增时留空自动分类）</label>
+      <select id="f_category_select" onchange="$('f_category_custom').classList.toggle('hidden',this.value!=='__custom__')">
+        <option value=""${!cat?" selected":""}>未分类（自动分类）</option>
+        ${categoryList.map(n=>`<option value="${esc(n)}"${cat===n?" selected":""}>${esc(n)}</option>`).join("")}
+        <option value="__custom__"${isCustom?" selected":""}>自定义分类…</option>
+      </select>
+      <input id="f_category_custom" class="${isCustom?"":"hidden"}" style="margin-top:8px"
+        placeholder="输入自定义分类名" value="${esc(isCustom?cat:"")}">
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text);margin:14px 0">
+        <input id="f_pinned" type="checkbox" style="width:auto"${Number(a.pinned)?" checked":""}>
+        <span>置顶/精选（源里排最前，AltStore 进 featuredApps，豁免长期未更新隐藏）</span>
+      </label>`;
+  show("editor")}
+async function saveApp(){$("editorMsg").textContent="";const body={};for(const[k]of FIELDS){let v=$("f_"+k).value;
+    if(["lock","isLanZouCloud","size"].includes(k))v=Number(v)||0;body[k]=v}
+  body.category=$("f_category_select").value==="__custom__"
+    ?$("f_category_custom").value.trim():$("f_category_select").value;
+  body.pinned=$("f_pinned").checked?1:0;
+  try{await api(editingId?"/api/apps/"+editingId:"/api/apps",
+    {method:editingId?"PUT":"POST",body:JSON.stringify(body)});show("apps")}
+  catch(e){$("editorMsg").textContent=e.message}}
+async function checkLink(){$("editorMsg").textContent="抽检中…";
+  try{const d=await api("/api/check-link",{method:"POST",body:JSON.stringify(
+      {url:$("f_downloadURL").value,isLanZouCloud:Number($("f_isLanZouCloud").value)||0})});
+    $("editorMsg").textContent=d.linkStatus==="ok"?"直链可用"
+      :d.linkStatus==="dead"?`直链失效：${d.error}`:`直链未知：${d.error}`}
+  catch(e){$("editorMsg").textContent="抽检失败："+e.message}}
+let deleting=false;
+async function delApp(id,btn){if(deleting)return;deleting=true;
+  try{if(await askConfirm("确认删除？",{danger:true,okText:"删除"})){if(btn)btn.disabled=true;
+    await api("/api/apps/"+id,{method:"DELETE"});await loadApps(page)}}
+  finally{deleting=false}}
+async function batchDelete(){if(deleting)return;const ids=[...document.querySelectorAll(".sel:checked")].map(x=>+x.value);
+  if(!ids.length)return;deleting=true;
+  try{if(await askConfirm(`删除所选 ${ids.length} 条？`,{danger:true,okText:"删除"})){
+    await api("/api/apps/batch-delete",{method:"POST",body:JSON.stringify({ids})});await loadApps(page)}}
+  finally{deleting=false}}
+function toggleAll(box){document.querySelectorAll(".sel").forEach(x=>x.checked=box.checked)}
+async function clearAll(){if(deleting)return;deleting=true;
+  try{const d=await api("/api/overview");
+    if(!d.apps){await askAlert("已经没有应用了");return}
+    if(!await askConfirm(`将删除全部 ${d.apps} 条应用，不可恢复，确定吗？`,{danger:true,okText:"清空全部"}))return;
+    const r=await api("/api/apps/clear-all",{method:"POST"});
+    await askAlert(`已清空 ${r.deleted} 条`);await loadApps(1)}
+  finally{deleting=false}}
+function extractListClient(data){
+  if(Array.isArray(data))return data;
+  if(data&&typeof data==="object")for(const k of["apps","data","list","results","items"]){
+    if(Array.isArray(data[k]))return data[k];
+    if(data[k]&&typeof data[k]==="object"){const inner=extractListClient(data[k]);if(inner)return inner}}
+  return null}
+function listFromTextClient(text){
+  try{return extractListClient(JSON.parse(text))}catch{}
+  const apps=[];
+  for(const line of String(text||"").split(/\r?\n/)){const u=line.trim();
+    if(!/^https?:\/\//i.test(u))continue;
+    let file="";try{file=decodeURIComponent(new URL(u).pathname.split("/").pop()||"")}catch{continue}
+    const base=file.replace(/\.(ipa|apk|zip)$/i,"");
+    const m=base.match(/[-_ ]v?(\d+(?:\.\d+){1,3})/i);
+    apps.push({name:(m?base.slice(0,m.index):base).replace(/[-_]+/g," ").trim()||base||u,
+      version:m?m[1]:"",downloadURL:u})}
+  return apps.length?apps:null}
+// 导入前预览：先计数确认，再真正导入（粘贴/源地址/本地文件共用）
+async function previewConfirm(payload){
+  const p=await api("/api/apps/import-preview",{method:"POST",body:JSON.stringify(payload)});
+  const ok=await askConfirm(`导入预览：共 ${p.total} 条\n将新增 ${p.toImport} 条${p.toUpdate?`，更新已有 ${p.toUpdate} 条（同名自动更新为新版本）`:""}，跳过重复 ${p.skipped} 条${p.blacklistSkipped?`（其中黑名单跳过 ${p.blacklistSkipped} 条）`:""}，无效 ${p.invalid} 条${p.blacklistToRestore?`\n恢复失效黑名单 ${p.blacklistToRestore} 条`:""}\n预计写入数据库 ${p.estimatedRows} 行。\n\n确认导入吗？`);
+  return ok?p:null}
+function importResultText(d){return `已新增 ${d.imported} 条${d.updated?`，更新已有 ${d.updated} 条`:""}，跳过重复 ${d.skipped||0} 条${d.blacklistSkipped?`（其中黑名单跳过 ${d.blacklistSkipped} 条）`:""}${d.invalid?`，无效 ${d.invalid} 条`:""}${d.blacklistRestored?`，恢复失效黑名单 ${d.blacklistRestored} 条`:""}`}
+async function importApps(){try{const list=listFromTextClient($("importText").value);
+    if(!list||!list.length)throw new Error("没识别出应用列表，支持数组、apps、data、list、results 结构");
+    let deadLinks;try{const parsed=JSON.parse($("importText").value);
+      if(parsed&&Array.isArray(parsed.deadLinks))deadLinks=parsed.deadLinks}catch{}
+    if(!await previewConfirm({apps:list,deadLinks}))return;
+    const d=await api("/api/apps/import",{method:"POST",body:JSON.stringify({apps:list,deadLinks})});
+    await askAlert(importResultText(d));loadApps(1)}catch(e){await askAlert("导入失败："+e.message)}}
+async function importFromUrl(){const url=$("importUrl").value.trim();
+  if(!url){$("importUrlMsg").textContent="请先填写源地址";return}
+  $("importUrlMsg").textContent="抓取预览中…";
+  try{if(!await previewConfirm({url})){$("importUrlMsg").textContent="已取消导入";return}
+    $("importUrlMsg").textContent="导入中…";
+    const d=await api("/api/apps/import-url",{method:"POST",
+      body:JSON.stringify({url,addToSync:$("importAddToSync").checked})});
+    let text=importResultText(d);
+    if(d.syncList){
+      if(d.syncList.status==="added")text+=`\n已加入自动同步列表（共 ${d.syncList.count} 个源）`;
+      else if(d.syncList.status==="exists")text+="\n该源已在自动同步列表中";
+      else if(d.syncList.status==="full")text+="\n自动同步列表已满（最多 50 个），未加入；导入本身已成功";
+      else text+="\n加入自动同步列表失败："+(d.syncList.error||"未知错误")+"；导入本身已成功";
+    }
+    $("importUrlMsg").textContent=text;loadApps(1)}
+  catch(e){$("importUrlMsg").textContent="导入失败："+e.message}}
+async function exportBackup(){
+  try{const r=await fetch("/api/export");
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||r.status)}
+    const blob=await r.blob();const a=document.createElement("a");
+    const d=new Date(),pad=n=>String(n).padStart(2,"0");
+    a.href=URL.createObjectURL(blob);
+    a.download=`资源分发管理系统-备份-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("备份已导出")}
+  catch(e){await askAlert("导出失败："+e.message)}}
+function ipaEntry(file,downloadURL){
+  const base=file.name.replace(/\.ipa$/i,"");
+  const m=base.match(/[-_ ]v?(\d+(?:\.\d+){1,3})/i);
+  return{name:(m?base.slice(0,m.index):base).replace(/[-_]+/g," ").trim()||base,
+    version:m?m[1]:"",versionDate:file.lastModified?new Date(file.lastModified).toISOString().slice(0,10):"",
+    downloadURL,size:file.size}}
+// 单文件上传（XHR 才能显示进度）；服务端按 R2 优先、其次 GitHub Releases 托管
+function uploadIpaFile(file,entry,onProgress){
+  return new Promise((resolve,reject)=>{
+    const fd=new FormData();fd.append("file",file);
+    fd.append("name",entry.name);fd.append("version",entry.version);
+    const xhr=new XMLHttpRequest();xhr.open("POST","/api/files/upload");
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100))};
+    xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch{}
+      if(xhr.status>=200&&xhr.status<300&&d.url)resolve(d);
+      else reject(new Error(d.error||`上传失败（HTTP ${xhr.status}）`))};
+    xhr.onerror=()=>reject(new Error("网络错误，上传中断"));
+    xhr.send(fd)})}
+async function handleLocalFiles(fileList){
+  const files=[...fileList];if(!files.length)return;
+  const msg=$("localMsg");msg.textContent=`处理 ${files.length} 个文件…`;
+  try{
+    const list=[],ipas=[];let ignored=0;const deadLinks=[];
+    for(const f of files){
+      if(/\.(json|txt)$/i.test(f.name)){
+        const text=await f.text();
+        try{const obj=JSON.parse(text);
+          if(obj&&Array.isArray(obj.deadLinks))deadLinks.push(...obj.deadLinks)}catch{}
+        const parsed=listFromTextClient(text);
+        if(parsed&&parsed.length)list.push(...parsed);else ignored++;
+      }else if(/\.ipa$/i.test(f.name))ipas.push(f);
+      else ignored++;
+    }
+    const failures=[];let skippedIpa=0;
+    if(ipas.length){
+      const st=await api("/api/files/status").catch(()=>({r2:false,github:false}));
+      const canHost=!!(st.r2||st.github);
+      let template=$("downloadTemplate").value.trim();
+      if(!canHost&&!template){
+        template=((await askPrompt(`文件托管未配置，${ipas.length} 个 .ipa 无法直接上传。\n建议先到「源设置 → GitHub 文件托管」填 Token 后再传；也可填写下载地址模板生成直链（如 https://example.com/ipa/{filename}），留空则跳过这些 .ipa：`,""))||"").trim();
+        if(template)$("downloadTemplate").value=template;
+      }
+      let done=0;
+      for(const f of ipas){
+        done++;
+        if(canHost){
+          const entry=ipaEntry(f,"");
+          const mb=(f.size/1024/1024).toFixed(1);
+          try{
+            const d=await uploadIpaFile(f,entry,pct=>{
+              msg.textContent=`上传 .ipa ${done}/${ipas.length}：${f.name}（${mb}MB）${pct}%`});
+            entry.downloadURL=d.url;entry.size=d.size||f.size;entry.__upload=true;
+            list.push(entry);
+            msg.textContent=`上传 .ipa ${done}/${ipas.length}：${f.name} 已托管到 ${d.storage==="r2"?"R2":"GitHub Releases"}`;
+          }catch(e){failures.push(`${f.name}：${e.message}`)}
+        }else if(template){
+          const url=template.includes("{filename}")
+            ?template.replaceAll("{filename}",encodeURIComponent(f.name))
+            :template.replace(/\/?$/,"/")+encodeURIComponent(f.name);
+          list.push({...ipaEntry(f,url),__upload:true});
+        }else skippedIpa++;
+      }
+    }
+    const notes=[];
+    if(skippedIpa)notes.push(`已跳过 ${skippedIpa} 个 .ipa（未配置文件托管且未填下载地址模板，可到源设置配置 GitHub 托管）`);
+    if(failures.length)notes.push(`上传失败 ${failures.length} 个：\n`+failures.join("\n"));
+    if(ignored)notes.push(`忽略 ${ignored} 个文件`);
+    if(!list.length){msg.textContent=(notes.length?notes.join("\n")+"\n":"")+"没有可导入的应用条目";return}
+    // 本地上传登记走 upsert：同名自动更新为新版本，不新增重复条目
+    if(!await previewConfirm({apps:list,mode:"upsert",deadLinks})){msg.textContent="已取消导入（已上传托管的文件保留在托管仓库里）"+(notes.length?"\n"+notes.join("\n"):"");return}
+    msg.textContent="导入中…";
+    const d=await api("/api/apps/import",{method:"POST",body:JSON.stringify({apps:list,mode:"upsert",deadLinks})});
+    msg.textContent=importResultText(d)+(notes.length?"\n"+notes.join("\n"):"");
+    loadApps(1);
+  }catch(e){msg.textContent="处理失败："+e.message}}
+async function loadUdids(){const q=($("udidQ")?$("udidQ").value:"").trim();
+  const d=await api("/api/udids"+(q?"?q="+encodeURIComponent(q):""));
+  $("udidsBody").innerHTML=d.udids.length?d.udids.map(u=>`<tr><td>${esc(u.udid)}</td><td>${u.ips}</td>
+    <td>${u.blocked?"已拉黑":"正常"}</td><td>${esc(u.reason||"")}</td>
+    <td>${u.blocked?`<button onclick="udidOp('${u.udid}','unblock')">解封</button>`
+                   :`<button class="red" onclick="udidOp('${u.udid}','block')">封禁</button>`}</td></tr>`).join("")
+    :`<tr><td colspan="5">没有匹配的 UDID</td></tr>`}
+async function udidOp(udid,op){await api(`/api/udids/${encodeURIComponent(udid)}/${op}`,{method:"POST"});loadUdids()}
+function renderSourceKey(key){
+  const on=!!key;
+  $("sourceKeyStatus").textContent=on
+    ?"当前状态：私密。源地址必须带密钥才能拉取，把下面的私密源地址填到客户端里。"
+    :"当前状态：公开。任何人拿到源地址都能拉取。";
+  $("privateUrlRow").classList.toggle("hidden",!on);
+  $("clearKeyBtn").classList.toggle("hidden",!on);
+  $("genKeyBtn").textContent=on?"重置密钥（旧地址立即失效）":"生成密钥并开启私密";
+  if(on)$("privateUrl").value=`${location.origin}/source.json?key=${key}`;
+  renderClientUrls(key)}
+function renderClientUrls(key){
+  const q=key?`?key=${key}`:"";
+  $("clientUrlEsign").value=`${location.origin}/source.json${q}`;
+  $("clientUrlAlt").value=`${location.origin}/altstore.json${q}`}
+async function copyClientUrl(id){
+  try{await navigator.clipboard.writeText($(id).value);
+    $("clientUrlMsg").textContent="客户端源地址已复制"}
+  catch{$(id).select();document.execCommand("copy");
+    $("clientUrlMsg").textContent="客户端源地址已复制"}}
+async function genSourceKey(){
+  if($("privateUrl").value&&!await askConfirm("重置后旧私密地址立即失效，确定吗？",{danger:true,okText:"重置"}))return;
+  try{const d=await api("/api/source-key/generate",{method:"POST"});
+    renderSourceKey(d.sourceKey);$("sourceKeyMsg").textContent="已开启私密，复制上面的私密源地址使用"}
+  catch(e){$("sourceKeyMsg").textContent=e.message}}
+async function clearSourceKey(){
+  if(!await askConfirm("关闭私密后源恢复公开，任何人都能拉取，确定吗？",{danger:true,okText:"关闭私密"}))return;
+  try{await api("/api/source-key/clear",{method:"POST"});
+    renderSourceKey("");$("sourceKeyMsg").textContent="已关闭私密，源恢复公开"}
+  catch(e){$("sourceKeyMsg").textContent=e.message}}
+async function copyPrivateUrl(){
+  try{await navigator.clipboard.writeText($("privateUrl").value);
+    $("sourceKeyMsg").textContent="私密源地址已复制"}
+  catch{$("privateUrl").select();document.execCommand("copy");
+    $("sourceKeyMsg").textContent="私密源地址已复制"}}
+function renderGithubStatus(configured){
+  $("githubStatus").textContent=configured
+    ?"当前状态：已配置 Token，本地上传 .ipa 将存到 GitHub Releases。"
+    :"当前状态：未配置 Token，本地上传 .ipa 只能用下载地址模板。填好 Token 保存后即可托管。";
+  $("githubToken").placeholder=configured?"已配置（留空不修改，填新值则替换）":"粘贴 fine-grained Token";
+  $("githubClearBtn").classList.toggle("hidden",!configured)}
+async function saveGithubHosting(){
+  try{const d=await api("/api/github-hosting/save",{method:"POST",body:JSON.stringify(
+      {repo:$("githubRepo").value.trim(),token:$("githubToken").value.trim()})});
+    $("githubToken").value="";renderGithubStatus(d.githubTokenConfigured);
+    $("githubMsg").textContent="托管设置已保存"+(d.githubTokenConfigured?"，可以点「测试连接」验证":"（还没有 Token）")}
+  catch(e){$("githubMsg").textContent=e.message}}
+async function clearGithubToken(){
+  if(!await askConfirm("清除后本地上传 .ipa 将无法托管到 GitHub，确定吗？",{danger:true,okText:"清除"}))return;
+  try{await api("/api/github-hosting/clear-token",{method:"POST"});
+    $("githubToken").value="";renderGithubStatus(false);
+    $("githubMsg").textContent="Token 已清除"}
+  catch(e){$("githubMsg").textContent=e.message}}
+async function testGithubHosting(){const btn=$("githubTestBtn");if(btn.disabled)return;
+  btn.disabled=true;btn.textContent="测试中…";$("githubMsg").textContent="";
+  try{const d=await api("/api/github-hosting/test",{method:"POST",body:JSON.stringify(
+      {repo:$("githubRepo").value.trim(),token:$("githubToken").value.trim()})});
+    $("githubMsg").textContent=d.message||"连接正常"}
+  catch(e){$("githubMsg").textContent="测试失败："+e.message}
+  finally{btn.disabled=false;btn.textContent="测试连接"}}
+function renderGithubFetchStatus(configured){
+  $("githubFetchStatus").textContent=configured
+    ?"当前状态：已配置抓取 Token，GitHub 仓库抓取、源检测与自动同步都会带上。"
+    :"当前状态：未配置抓取 Token，GitHub 仓库抓取可能被接口限流。";
+  $("githubFetchToken").placeholder=configured?"已配置（留空不修改，填新值则替换）":"粘贴只读公开仓库 Token";
+  $("githubFetchClearBtn").classList.toggle("hidden",!configured)}
+async function saveGithubFetchToken(){
+  try{const d=await api("/api/github-fetch-token/save",{method:"POST",body:JSON.stringify(
+      {token:$("githubFetchToken").value.trim()})});
+    $("githubFetchToken").value="";renderGithubFetchStatus(d.githubFetchTokenConfigured);
+    $("githubFetchMsg").textContent=d.githubFetchTokenConfigured
+      ?"抓取 Token 已保存，可以点「检测源地址」验证":"还没有填写抓取 Token"}
+  catch(e){$("githubFetchMsg").textContent=e.message}}
+async function clearGithubFetchToken(){
+  if(!await askConfirm("清除后 GitHub 仓库抓取将恢复未认证请求，可能被接口限流，确定吗？",{danger:true,okText:"清除"}))return;
+  try{await api("/api/github-fetch-token/clear-token",{method:"POST"});
+    $("githubFetchToken").value="";renderGithubFetchStatus(false);
+    $("githubFetchMsg").textContent="抓取 Token 已清除"}
+  catch(e){$("githubFetchMsg").textContent=e.message}}
+function renderBackupStatus(d){
+  const configured=!!d.backupTokenConfigured;
+  $("backupStatus").textContent=configured
+    ?"当前状态：已配置备份 Token"+(d.backupEnabled==="1"?"，每天自动备份已开启":"，自动备份未开启")
+    :"当前状态：未配置。建好私有备份仓库和专用 Token 填好保存后才能启用。";
+  $("backupToken").placeholder=configured?"已配置（留空不修改，填新值则替换）":"粘贴 fine-grained Token";
+  $("backupClearBtn").classList.toggle("hidden",!configured);
+  let last="上次备份：暂无";
+  if(d.lastBackupAt){last="上次备份："+new Date(d.lastBackupAt).toLocaleString();
+    try{const r=JSON.parse(d.lastBackupResult||"{}");
+      last+=r.ok?`，${r.path||""}，${r.apps??""} 个应用，清理旧备份 ${r.pruned||0} 份`
+        +(r.pruneNote?"（"+r.pruneNote+"）":""):"，失败："+(r.error||"未知")}catch{}}
+  $("backupLast").textContent=last}
+async function saveBackup(){const btn=$("backupSaveBtn");if(btn.disabled)return;
+  btn.disabled=true;btn.textContent="保存中…";$("backupMsg").textContent="";
+  const payload=JSON.stringify({repo:$("backupRepo").value.trim(),token:$("backupToken").value.trim(),
+       enabled:$("backupEnabled").checked?"1":"0",
+       keep:Number($("backupKeep").value),hour:Number($("backupHour").value)});
+  try{let d;
+    try{d=await api("/api/backup/save",{method:"POST",body:payload})}
+    catch(e){if(!String(e.message).startsWith("网络连接失败"))throw e;
+      await new Promise(r=>setTimeout(r,800)); // 网络抖动自动重试一次（保存可重复执行）
+      d=await api("/api/backup/save",{method:"POST",body:payload})}
+    $("backupToken").value="";
+    renderBackupStatus({backupTokenConfigured:d.backupTokenConfigured,
+      backupEnabled:d.backupEnabled,lastBackupAt:"",lastBackupResult:""});
+    loadSettings();
+    $("backupMsg").textContent="备份设置已保存"+(d.configured?"，可以点「测试连接」或「立即备份」":"（还缺仓库或 Token，未启用）")}
+  catch(e){$("backupMsg").textContent="保存失败："+e.message+"（输入内容还在，可直接再点保存）"}
+  finally{btn.disabled=false;btn.textContent="保存备份设置"}}
+async function clearBackupToken(){
+  if(!await askConfirm("清除后自动备份将停止，确定吗？",{danger:true,okText:"清除"}))return;
+  try{await api("/api/backup/clear-token",{method:"POST"});$("backupToken").value="";
+    loadSettings();$("backupMsg").textContent="备份 Token 已清除"}
+  catch(e){$("backupMsg").textContent=e.message}}
+async function testBackup(){const btn=$("backupTestBtn");if(btn.disabled)return;
+  if(!$("backupRepo").value.trim()){$("backupMsg").textContent="测试失败：还没有填写备份仓库，请在仓库框里填 owner/repo（框里的灰色文字只是示例）";$("backupRepo").focus();return}
+  btn.disabled=true;btn.textContent="测试中…";$("backupMsg").textContent="";
+  try{const d=await api("/api/backup/test",{method:"POST",body:JSON.stringify(
+      {repo:$("backupRepo").value.trim(),token:$("backupToken").value.trim()})});
+    $("backupMsg").textContent=d.message||"连接正常"}
+  catch(e){$("backupMsg").textContent="测试失败："+e.message}
+  finally{btn.disabled=false;btn.textContent="测试连接"}}
+async function runBackupNow(){const btn=$("backupRunBtn");if(btn.disabled)return;
+  btn.disabled=true;btn.textContent="备份中…";$("backupMsg").textContent="";
+  if(!$("backupRepo").value.trim()&&!$("backupToken").value.trim()){/* 用已保存设置 */}
+  try{const d=await api("/api/backup/run",{method:"POST",body:JSON.stringify(
+      {repo:$("backupRepo").value.trim(),token:$("backupToken").value.trim(),
+       enabled:$("backupEnabled").checked?"1":"0",
+       keep:Number($("backupKeep").value),hour:Number($("backupHour").value)})});
+    $("backupToken").value="";
+    $("backupMsg").textContent=`备份完成：${d.path}，${d.apps} 个应用，清理旧备份 ${d.pruned||0} 份`
+      +(d.pruneNote?"\n"+d.pruneNote:"");
+    loadSettings()}
+  catch(e){$("backupMsg").textContent="备份失败："+e.message}
+  finally{btn.disabled=false;btn.textContent="立即备份"}}
+async function loadSettings(){const d=await api("/api/settings");
+  $("settingsFields").innerHTML=SETTINGS.map(([k,label])=>
+    `<label>${label}</label>${(k==="message"||k==="description")?`<textarea id="s_${k}" rows="4">${esc(d[k]||"")}</textarea>`
+      :`<input id="s_${k}" value="${esc(d[k]||"")}">`}`).join("");
+  renderSourceKey(d.sourceKey||"");
+  $("hideStaleEnabled").checked=d.hideStaleEnabled!=="0";
+  $("hideStaleMonths").value=d.hideStaleMonths||"6";
+  $("githubRepo").value=d.githubRepo||"shiren23333/my-source-files";
+  $("githubToken").value="";
+  renderGithubStatus(!!d.githubTokenConfigured);
+  $("githubFetchToken").value="";
+  renderGithubFetchStatus(!!d.githubFetchTokenConfigured);
+  $("backupRepo").value=d.backupRepo||"";
+  $("backupToken").value="";
+  $("backupEnabled").checked=d.backupEnabled==="1";
+  $("backupKeep").value=d.backupKeep||"7";
+  $("backupHour").value=String(d.backupHour??4);
+  renderBackupStatus(d);
+  sourceStatusMap=parseSourceStatus(d);
+  renderSyncUrlRows((d.syncUrls||d.syncUrl||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean));
+  $("syncInterval").value=d.syncIntervalHours||"24";
+  $("syncEnabled").checked=d.syncEnabled==="1";
+  renderSyncEnabledLabel();
+  renderLastSync(d.lastSyncAt,d.lastSyncResult)}
+let sourceStatusMap={};
+function parseSourceStatus(d){
+  try{const m=JSON.parse(d.syncSourceStatus||"{}");if(m&&typeof m==="object"&&Object.keys(m).length)return m}catch{}
+  const map={};
+  try{const r=JSON.parse(d.lastSyncResult||"{}");
+    if(Array.isArray(r.sources))for(const s of r.sources)
+      map[s.url]=s.error?{url:s.url,ok:false,error:s.error,checkedAt:d.lastSyncAt,kind:"sync"}
+        :{url:s.url,ok:true,count:(s.imported||0)+(s.updated||0)+(s.skipped||0)+(s.deleted||0),checkedAt:d.lastSyncAt,kind:"sync"};
+  }catch{}
+  return map}
+function statusBadgeHtml(st){
+  if(!st)return "";
+  const when=st.checkedAt?new Date(st.checkedAt).toLocaleString():"";
+  return st.ok
+    ?`<span class="badge ok">正常${st.count!==undefined?` · ${st.count} 条`:""}${when?` · ${esc(when)}`:""}</span>`
+    :`<span class="badge bad">失效：${esc(st.error||"未知错误")}${when?` · ${esc(when)}`:""}</span>`}
+function renderSyncUrlRows(urls){
+  $("syncUrlRows").innerHTML="";
+  (urls.length?urls:[""]).forEach(u=>addSyncUrlRow(u,true));
+  updateSyncUrlUi()}
+function addSyncUrlRow(value="",force=false){
+  if(!force&&document.querySelectorAll(".syncUrlInput").length>=50){updateSyncUrlUi();return}
+  const wrap=document.createElement("div");wrap.style.marginBottom="10px";
+  const row=document.createElement("div");row.className="row";
+  const input=document.createElement("input");input.className="syncUrlInput";
+  input.placeholder="https://example.com/source.json 或 GitHub 仓库地址";input.value=value;
+  input.style.flex="1";input.style.minWidth="200px";
+  const del=document.createElement("button");del.className="red";del.textContent="删除";
+  del.onclick=()=>{wrap.remove();if(!$("syncUrlRows").children.length)addSyncUrlRow();updateSyncUrlUi()};
+  const status=document.createElement("div");status.className="syncStatus";
+  status.innerHTML=statusBadgeHtml(sourceStatusMap[value]);
+  input.oninput=()=>{status.innerHTML=statusBadgeHtml(sourceStatusMap[input.value.trim()])};
+  row.append(input,del);wrap.append(row,status);$("syncUrlRows").append(wrap);
+  updateSyncUrlUi();
+  if(!value&&document.querySelectorAll(".syncUrlInput").length>1)input.focus()}
+function updateSyncUrlUi(){
+  const n=document.querySelectorAll(".syncUrlInput").length;
+  $("syncUrlCount").textContent=`（${n}/50）`;
+  const btn=$("addSyncBtn");if(btn){btn.disabled=n>=50;
+    btn.textContent=n>=50?"已达上限（最多 50 个）":"＋ 添加源地址"}}
+function renderSyncEnabledLabel(){
+  const h=$("syncInterval").value||"24";
+  $("syncEnabledLabel").textContent=`开启自动同步（每 ${h} 小时一次）`}
+function collectSyncInterval(){
+  const n=Number($("syncInterval").value);
+  if(!Number.isInteger(n)||n<2||n>72)throw new Error("同步频率须为 2～72 小时之间的整数（最低 2 小时，最高 3 天）");
+  return n}
+async function checkSyncSources(){const btn=$("syncCheckBtn");if(btn.disabled)return;
+  let urls;try{urls=collectSyncUrls()}catch(e){$("syncMsg").textContent=e.message;return}
+  if(!urls.length){$("syncMsg").textContent="请先填写同步源地址";return}
+  btn.disabled=true;btn.textContent="检测中…";$("syncMsg").textContent="";
+  try{const results=[];
+    for(let i=0;i<urls.length;i+=5){ // 分批检测，避免源多时单次请求超时
+      $("syncMsg").textContent=`检测中：${Math.min(i+5,urls.length)}/${urls.length} 个源…`;
+      const d=await api("/api/sync-check",{method:"POST",
+        body:JSON.stringify({urls:urls.slice(i,i+5)})});
+      results.push(...d.results);
+      for(const r of d.results)sourceStatusMap[r.url]=r;
+    }
+    document.querySelectorAll(".syncUrlInput").forEach(input=>{
+      const st=input.closest("div").parentElement.querySelector(".syncStatus");
+      if(st)st.innerHTML=statusBadgeHtml(sourceStatusMap[input.value.trim()])});
+    const bad=results.filter(r=>!r.ok);
+    $("syncMsg").textContent=bad.length
+      ?`检测完成：${results.length-bad.length} 个正常，${bad.length} 个失效（已在地址下方标红）`
+      :`检测完成：${results.length} 个源全部正常`}
+  catch(e){$("syncMsg").textContent=e.message}
+  finally{btn.disabled=false;btn.textContent="检测源地址"}}
+function collectSyncUrls(){
+  const urls=[...document.querySelectorAll(".syncUrlInput")].map(x=>x.value.trim()).filter(Boolean);
+  if(urls.length>50)throw new Error(`同步源地址最多 50 个，当前 ${urls.length} 个，请删掉多余的`);
+  urls.forEach((u,i)=>{let t;try{t=new URL(u)}catch{throw new Error(`第 ${i+1} 个源地址格式不对：${u}`)}
+    if(!["http:","https:"].includes(t.protocol))throw new Error(`第 ${i+1} 个源地址只支持 http/https：${u}`)});
+  return [...new Set(urls)]}
+function syncResultText(r){
+  let text=`新增 ${r.imported||0}，更新 ${r.updated||0}，跳过 ${r.skipped||0}${r.blacklistSkipped?`（其中黑名单跳过 ${r.blacklistSkipped} 条）`:""}，删除失效 ${r.deleted||0}`;
+  if(Array.isArray(r.sources))text+="\n"+r.sources.map(s=>s.error
+    ?`✗ ${s.url}：失败 ${s.error}`
+    :`✓ ${s.url}：新增 ${s.imported}，更新 ${s.updated}，跳过 ${s.skipped}${s.blacklistSkipped?`（黑名单跳过 ${s.blacklistSkipped}）`:""}，删除失效 ${s.deleted||0}`).join("\n");
+  else if(r.error)text=`失败：${r.error}`;
+  return text}
+function renderLastSync(at,result){
+  if(!at){$("lastSyncInfo").textContent="上次同步：从未同步";return}
+  let text="上次同步："+new Date(at).toLocaleString();
+  try{text+="，"+syncResultText(JSON.parse(result||"{}"))}catch{}
+  $("lastSyncInfo").textContent=text}
+async function saveSyncSettings(){
+  try{const urls=collectSyncUrls();const interval=collectSyncInterval();
+    await api("/api/settings",{method:"PUT",body:JSON.stringify(
+      {syncUrls:urls,syncEnabled:$("syncEnabled").checked?"1":"0",syncIntervalHours:interval})});
+    $("syncMsg").textContent=`同步设置已保存（${urls.length} 个源）`+($("syncEnabled").checked?`，每 ${interval} 小时自动同步一次`:"（自动同步已关闭）")}
+  catch(e){$("syncMsg").textContent=e.message}}
+async function syncNow(){const btn=$("syncNowBtn");if(btn.disabled)return;
+  let urls;try{urls=collectSyncUrls()}catch(e){$("syncMsg").textContent=e.message;return}
+  if(!urls.length){$("syncMsg").textContent="请先填写同步源地址";return}
+  btn.disabled=true;btn.textContent="同步中…";$("syncMsg").textContent="";
+  try{const agg={imported:0,updated:0,skipped:0,deleted:0,blacklistSkipped:0,sources:[]};let offset=0;
+    while(true){ // 分批同步（每批 5 个源），源多时显示进度
+      const d=await api("/api/sync-now",{method:"POST",
+        body:JSON.stringify({urls,offset,limit:5})});
+      agg.imported+=d.imported||0;agg.updated+=d.updated||0;agg.skipped+=d.skipped||0;agg.deleted+=d.deleted||0;agg.blacklistSkipped+=d.blacklistSkipped||0;
+      agg.sources.push(...(d.sources||[]));
+      offset=d.nextOffset;
+      $("syncMsg").textContent=`同步中：已同步 ${offset}/${d.totalSources||urls.length} 个源…`;
+      if(d.done)break;
+    }
+    $("syncMsg").textContent="同步完成："+syncResultText(agg);
+    loadSettings()}
+  catch(e){$("syncMsg").textContent=e.message;loadSettings()}
+  finally{btn.disabled=false;btn.textContent="立即同步"}}
+async function saveSettings(){const body={};for(const[k]of SETTINGS)body[k]=$("s_"+k).value;
+  await api("/api/settings",{method:"PUT",body:JSON.stringify(body)});$("settingsMsg").textContent="已保存"}
+async function saveStaleHide(){
+  const months=Number($("hideStaleMonths").value);
+  if(!Number.isInteger(months)||months<1||months>36){
+    $("staleHideMsg").textContent="隐藏月数须为 1～36 之间的整数";return}
+  try{await api("/api/settings",{method:"PUT",body:JSON.stringify(
+      {hideStaleEnabled:$("hideStaleEnabled").checked?"1":"0",hideStaleMonths:months})});
+    $("staleHideMsg").textContent=$("hideStaleEnabled").checked
+      ?`已保存：超过 ${months} 个月未更新的应用将从源里隐藏（后台概览可看隐藏条数）`
+      :"已保存：隐藏已关闭，源里恢复全部应用"}
+  catch(e){$("staleHideMsg").textContent="保存失败："+e.message}}
+async function changePw(){try{await api("/api/change-password",{method:"POST",
+    body:JSON.stringify({oldPassword:$("oldPw").value,newPassword:$("newPw").value})});
+    $("settingsMsg").textContent="密码已修改，其他会话已踢下线"}catch(e){$("settingsMsg").textContent=e.message}}
+boot().catch(e=>{show("login");$("loginMsg").textContent="加载失败："+e.message+"，请刷新重试"});
+</script>
+</body>
+</html>
