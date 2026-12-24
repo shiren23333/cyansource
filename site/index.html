@@ -43,7 +43,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
   body{overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-    margin:0;color:var(--text);font-size:15px;line-height:1.55;min-height:100vh;
+    margin:0;color:var(--text);font-size:15px;line-height:1.55;min-height:100vh;min-height:100svh;
     background:
       radial-gradient(720px 360px at 85% -80px,var(--accent-soft),transparent 65%),
       radial-gradient(560px 320px at -120px 8%,var(--accent-soft),transparent 60%),
@@ -150,8 +150,13 @@
   .pager span{color:var(--muted);font-size:13.5px;min-width:130px;text-align:center}
   .pager button{min-height:36px;padding:6px 15px}
   .hidden{display:none!important}
-  #pwaTip{display:flex;gap:10px;align-items:center;background:var(--accent-soft);
-    border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}
+  /* 引导条底部悬浮，不占文档流，显示/关闭都不推移登录卡片与页面内容 */
+  #pwaTip{position:fixed;left:50%;transform:translateX(-50%);z-index:90;
+    bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    width:min(680px,calc(100vw - 24px));
+    display:flex;gap:10px;align-items:center;background:var(--card);
+    border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;
+    box-shadow:var(--shadow-lg)}
   #pwaTip img{width:38px;height:38px;border-radius:10px;flex:none}
   #pwaTip .pwaText{flex:1;min-width:0;font-size:14px}
   #pwaTip .pwaText b{display:block;font-size:15px}
@@ -190,11 +195,15 @@
   progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
   progress::-moz-progress-bar{background:linear-gradient(90deg,var(--accent2),var(--accent))}
 
-  /* 登录页 */
-  #login{max-width:400px;margin:9vh auto 0;padding:30px 26px 26px;text-align:left;position:relative;overflow:hidden}
+  /* 登录页：svh 为小视口高度，键盘弹出/地址栏伸缩不改变间距，卡片不跳动；小屏靠页面滚动不裁切 */
+  #login{width:min(400px,100%);margin:clamp(18px,9svh,88px) auto 110px;
+    padding:30px 26px 26px;text-align:left;position:relative;overflow:hidden}
+  @media(max-width:640px){#login{padding:26px 20px 22px}}
+  /* 消息行预留高度，出错提示出现时卡片高度不变 */
+  #loginMsg{min-height:22px;margin:8px 0}
   #login::before{content:"";position:absolute;inset:0 0 auto;height:4px;
     background:linear-gradient(90deg,var(--accent2),var(--accent))}
-  .loginIcon{width:72px;height:72px;border-radius:19px;display:block;margin:2px auto 16px;
+  .loginIcon{width:72px;height:72px;aspect-ratio:1;object-fit:cover;border-radius:19px;display:block;margin:2px auto 16px;
     box-shadow:0 14px 30px -10px rgba(13,148,136,.6)}
   #login h3{text-align:center;font-size:20px;margin-bottom:4px}
   #login .hint{text-align:center}
