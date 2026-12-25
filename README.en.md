@@ -27,11 +27,11 @@ you add or import your own apps from the admin panel.
 
 | Sign in | Overview |
 | --- | --- |
-| ![Sign in](docs/preview/01-login-dark.png) | ![Overview](docs/preview/02-overview-dark.png) |
+| ![Sign in](docs/preview/en-01-login-dark.png) | ![Overview](docs/preview/en-02-overview-dark.png) |
 
 | Apps (dark) | Apps (light) |
 | --- | --- |
-| ![Apps dark](docs/preview/03-apps-dark.png) | ![Apps light](docs/preview/04-apps-light.png) |
+| ![Apps dark](docs/preview/en-03-apps-dark.png) | ![Apps light](docs/preview/en-04-apps-light.png) |
 
 ## Table of Contents
 
