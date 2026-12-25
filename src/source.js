@@ -1,5 +1,6 @@
-// 源 JSON + UDID 监控：/source.json（eSign/N1 风格）与 /altstore.json
-// （AltStore/SideStore/Feather 风格）共用私密密钥校验、UDID 拉黑与应用列表缓存。
+// 源 JSON + UDID 监控：/source.json 与 /altstore.json 输出同一份双端兼容合并格式
+// （顶层与每条应用同时含 eSign 字段与 AltStore 字段，一个地址两边都能订阅），
+// 共用私密密钥校验、UDID 拉黑与应用列表缓存。
 import { json, getSettings, nowSec } from "./_utils.js";
 import { bumpSourcePull } from "./ops.js";
 
@@ -13,7 +14,7 @@ import { bumpSourcePull } from "./ops.js";
 // workers.dev 上 Cache API 不保证可用，全部 try/catch 兜底，缓存失败不影响拉源。
 // 注意：缓存只存 apps 数据，私密密钥校验与 UDID 拉黑检查在返回前照常执行，绝不绕过。
 export const SOURCE_CACHE_TTL_MS = 60_000;
-const CACHE_KEY_URL = "https://source-cache.invalid/apps-v7";
+const CACHE_KEY_URL = "https://source-cache.invalid/apps-v8"; // v8: 双端兼容合并格式
 // 源品牌默认主题色（自有配色，与图标一致；后台「源设置」可改 tintColor）
 export const DEFAULT_SOURCE_TINT = "14B8A6";
 let memCache = null; // { payload: {appsJson,count,recent}, expiresAt }
@@ -53,8 +54,10 @@ async function writeStaleSnapshot(payload, settings, nowMs, ctx) {
 }
 
 async function readStaleSnapshot(nowMs) {
-  const valid = (v) => v && v.payload && typeof v.payload.appsJson === "string" &&
-    typeof v.payload.altAppsJson === "string" && nowMs - (v.savedAt || 0) < STALE_SNAPSHOT_TTL_MS;
+  const valid = (v) => v && v.payload &&
+    (typeof v.payload.mergedAppsJson === "string" ||
+      (typeof v.payload.appsJson === "string" && typeof v.payload.altAppsJson === "string")) &&
+    nowMs - (v.savedAt || 0) < STALE_SNAPSHOT_TTL_MS;
   if (valid(memStale)) return memStale;
   try {
     if (typeof caches === "undefined" || !caches.default) return null;
@@ -83,8 +86,8 @@ async function readCacheApi(nowMs) {
     const hit = await caches.default.match(cacheKey());
     if (!hit) return null;
     const payload = await hit.json();
-    if (!payload || typeof payload.appsJson !== "string" ||
-        typeof payload.altAppsJson !== "string" || typeof payload.featuredJson !== "string" || !(payload.expiresAt > nowMs)) return null;
+    if (!payload || typeof payload.mergedAppsJson !== "string" ||
+        typeof payload.featuredJson !== "string" || !(payload.expiresAt > nowMs)) return null;
     return payload;
   } catch { return null; }
 }
@@ -200,6 +203,40 @@ export function toAltStoreApp(a, { sourceIdentifier = "", sourceName = "", origi
   };
 }
 
+// 双端兼容合并条目：一条应用同时带 eSign 字段与 AltStore 字段，多余字段两边忽略。
+// 冲突取舍（AltStore Swift Codable 严格解码优先，eSign 侧尽量不丢信息）：
+// - category：AltStore 只认英文枚举，故 category=games/social/...；中文分类保存在
+//   type（拿 type 当分类的 eSign 工具照常）与 categoryName，信息不丢。
+// - downloadURL/iconURL/size/tintColor/name/version：用清洗后的合法值，两边共用。
+// - 无有效下载链接、同 bundleIdentifier 重复条目不进合并输出（否则 AltStore 整源
+//   解码失败/索引冲突）；这类条目 eSign 侧也看不到，但本就无法下载或为旧版重复。
+export function toMergedApp(a, opts = {}) {
+  const alt = toAltStoreApp(a, opts);
+  if (!alt) return null;
+  return {
+    name: alt.name,
+    type: a.category ? a.category : (a.type ?? ""),
+    category: alt.category,
+    categoryName: a.category || "",
+    version: alt.versions[0].version,
+    versionDate: a.versionDate ?? "",
+    versionDescription: String(a.versionDescription || ""),
+    lock: a.lock ?? 0,
+    downloadURL: alt.versions[0].downloadURL,
+    isLanZouCloud: a.isLanZouCloud ?? 0,
+    iconURL: alt.iconURL,
+    tintColor: alt.tintColor,
+    size: alt.versions[0].size,
+    pinned: Number(a.pinned) ? 1 : 0,
+    bundleIdentifier: alt.bundleIdentifier,
+    developerName: alt.developerName,
+    subtitle: alt.subtitle,
+    localizedDescription: alt.localizedDescription,
+    versions: alt.versions,
+    appPermissions: alt.appPermissions,
+  };
+}
+
 // 源输出排序：versionDate 新→旧；无日期/无法解析的排最后；同日期后入库（id 大）在前。
 // versionDate 格式不一（YYYY-MM-DD、带时间、斜杠/点分隔、ISO、时间戳），统一解析成毫秒比较；
 // 解析不了的按无日期处理。只影响源输出顺序，后台列表仍按 id。
@@ -292,29 +329,20 @@ async function getAppsPayload(env, nowMs, ctx, brand = {}, stale = null) {
   const visible = stale && stale.enabled ? rows.filter((a) => !stale.isHidden(a)) : rows;
   const apps = sortAppsByDateDesc(visible);
   const payload = {
-    appsJson: JSON.stringify(apps.map((a) => ({
-      // type 兼容拿 type 当分类的工具：有 category 时输出 category，无则保持原 type 值
-      name: a.name, type: a.category ? a.category : a.type, category: a.category || "",
-      version: a.version, versionDate: a.versionDate,
-      versionDescription: a.versionDescription, lock: a.lock, downloadURL: a.downloadURL,
-      isLanZouCloud: a.isLanZouCloud,
-      iconURL: a.iconStatus === "dead" && brand.origin ? `${brand.origin}/sourceicon.jpg` : a.iconURL,
-      tintColor: a.tintColor, size: a.size, pinned: Number(a.pinned) ? 1 : 0,
-    }))),
-    // AltStore 输出：跳过无有效下载链接条目，同 bundleIdentifier 只留第一条
-    // （已按置顶/日期新到旧排序，即留最新），避免客户端按包名建索引冲突
+    // 双端兼容合并输出：跳过无有效下载链接条目，同 bundleIdentifier 只留第一条
+    // （已按置顶/日期新到旧排序，即留最新），避免 AltStore 解码失败/索引冲突
     ...(() => {
-      const seen = new Set(), altApps = [], featured = [];
+      const seen = new Set(), mergedApps = [], featured = [];
       for (const a of apps) {
-        const alt = toAltStoreApp(a, {
+        const m = toMergedApp(a, {
           sourceIdentifier: brand.identifier, sourceName: brand.name, origin: brand.origin,
         });
-        if (!alt || seen.has(alt.bundleIdentifier)) continue;
-        seen.add(alt.bundleIdentifier);
-        altApps.push(alt);
-        if (Number(a.pinned)) featured.push(alt.bundleIdentifier);
+        if (!m || seen.has(m.bundleIdentifier)) continue;
+        seen.add(m.bundleIdentifier);
+        mergedApps.push(m);
+        if (Number(a.pinned)) featured.push(m.bundleIdentifier);
       }
-      return { altAppsJson: JSON.stringify(altApps), featuredJson: JSON.stringify(featured) };
+      return { mergedAppsJson: JSON.stringify(mergedApps), featuredJson: JSON.stringify(featured) };
     })(),
     brandKey,
     count: apps.length, // 可见条数，公告 {appsCount} 与实际输出一致
@@ -395,6 +423,37 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
     "content-type": "application/json; charset=utf-8",
     "x-source-cache": cacheMark,
   };
+  const message = (s.message || "")
+    .replaceAll("{udid}", udid || "未读取到")
+    .replaceAll("{refresh}", s.refreshTime || new Date(nowMs).toISOString())
+    .replaceAll("{newCount}", String(payload.recent))
+    .replaceAll("{updatedCount}", String(payload.recent))
+    .replaceAll("{appsCount}", String(payload.count));
+  if (typeof payload.mergedAppsJson === "string") {
+    // 双端兼容合并顶层：eSign 字段（message/sourceURL/sourceicon/payURL/unlockURL）
+    // 与 AltStore 字段（subtitle/description/iconURL/website/tintColor/featuredApps）并存
+    const cleanLine = (t) => String(t || "").split(/\r?\n/)
+      .map((x) => x.replace(/\{\w+\}/g, "").trim()).find(Boolean) || "";
+    const subtitle = String(s.subtitle || "").trim() || cleanLine(s.message);
+    const head = JSON.stringify({
+      name: s.name || "",
+      message,
+      identifier: s.identifier || "com.example.source",
+      sourceURL: `${url.origin}${url.pathname}`,
+      sourceicon: `${url.origin}/sourceicon.jpg`,
+      payURL: s.payURL || "",
+      unlockURL: s.unlockURL || "",
+      subtitle,
+      description: String(s.description || "").trim() || subtitle,
+      iconURL: `${url.origin}/sourceicon.jpg`,
+      website: sanitizeHttpUrl(s.website) || url.origin,
+      tintColor: normalizeTint(s.tintColor),
+    });
+    return new Response(
+      `${head.slice(0, -1)},"featuredApps":${payload.featuredJson || "[]"},"apps":${payload.mergedAppsJson}}`,
+      { headers });
+  }
+  // 旧版兜底副本（合并格式上线前保存的）：按原格式返回，保证额度满时仍能拉
   if (format === "altstore") {
     const cleanLine = (t) => String(t || "").split(/\r?\n/)
       .map((x) => x.replace(/\{\w+\}/g, "").trim()).find(Boolean) || "";
@@ -410,12 +469,6 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
     });
     return new Response(`${head.slice(0, -1)},"featuredApps":${payload.featuredJson || "[]"},"apps":${payload.altAppsJson}}`, { headers });
   }
-  const message = (s.message || "")
-    .replaceAll("{udid}", udid || "未读取到")
-    .replaceAll("{refresh}", s.refreshTime || new Date(nowMs).toISOString())
-    .replaceAll("{newCount}", String(payload.recent))
-    .replaceAll("{updatedCount}", String(payload.recent))
-    .replaceAll("{appsCount}", String(payload.count));
   const head = JSON.stringify({
     name: s.name || "",
     message,
@@ -472,12 +525,12 @@ async function handleSourceFormat(req, env, opts, format) {
   }
 }
 
-// /source.json：eSign/N1 风格（全能签、轻松签等）
+// /source.json：双端兼容合并格式（eSign 类与 AltStore 类工具都能订阅，推荐地址）
 export function handleSource(req, env, opts = {}) {
   return handleSourceFormat(req, env, opts, "esign");
 }
 
-// /altstore.json：AltStore/SideStore/Feather 风格
+// /altstore.json：同一份双端兼容合并格式（旧地址兼容保留）
 export function handleAltStore(req, env, opts = {}) {
   return handleSourceFormat(req, env, opts, "altstore");
 }
