@@ -7,7 +7,7 @@ import {
   resolveCategoryRules, parseCategoryRulesText, formatCategoryRules,
   categorizeApp, applyAutoCategory,
 } from "./category.js";
-import { invalidateSourceCache, invalidateStaleSourceCache, resolveStaleHide, validateStaleMonths, staleHideContext } from "./source.js";
+import { invalidateSourceCache, invalidateStaleSourceCache, resolveStaleHide, validateStaleMonths, staleHideContext, validateSourceIconDataUrl, parseSourceIconData } from "./source.js";
 import { DEFAULT_GITHUB_REPO, GITHUB_MAX_BYTES, parseRepoSetting, testGithubConnection, uploadToGithubRelease } from "./github.js";
 import { checkDownloadLink, checkAppsLinks, linkCheckOverview, LINK_CHECK_BATCH_MAX, getLinkScanJob, getLinkScanJobById, startLinkScan, stopLinkScan, resolveAutoScan, validateAutoScanHour } from "./linkcheck.js";
 import { recordDeadLinks, restoreDeadLinks, countNewDeadLinks, deadLinkCount } from "./deadlinks.js";
@@ -16,7 +16,7 @@ import { clientIp, checkLoginLock, recordLoginFailure, clearLoginFailures,
 import { previewDuplicates, applyDuplicatesCleanup } from "./duplicates.js";
 import { buildBackup, resolveBackupConfig, validateBackupKeep, validateBackupHour,
   testBackupConnection, runBackup } from "./backup.js";
-const SETTING_KEYS = ["name","message","identifier","payURL","unlockURL","subtitle","description","website","tintColor","maxIpsPerUdid","maxUdidsPerIp"];
+const SETTING_KEYS = ["name","message","identifier","payURL","unlockURL","subtitle","description","website","sourceIcon","tintColor","maxIpsPerUdid","maxUdidsPerIp"];
 
 // 手动新增/编辑校验：名称必填、直链须 http/https、同名+同版本不重复（编辑排除自身）
 async function validateAppBody(env, body, excludeId = null) {
@@ -647,6 +647,10 @@ export async function handleApi(req, env) {
     const out = {};
     for (const k of SETTING_KEYS) out[k] = settings[k] || "";
     out.sourceKey = settings.sourceKey || ""; // 仅登录后可见，供后台显示私密源地址
+    out.sourceIconCustom = !!parseSourceIconData(settings.sourceIconData);
+    out.sourceIconPreview = out.sourceIconCustom
+      ? `/source-icon.jpg?v=${encodeURIComponent(settings.sourceIconUpdatedAt || "")}`
+      : (settings.sourceIcon || "");
     out.syncUrls = (await migrateSyncUrls(env, settings)).join("\n"); // 旧 syncUrl 自动迁移
     out.syncUrl = settings.syncUrl || "";
     out.syncEnabled = settings.syncEnabled || "0";
@@ -711,12 +715,25 @@ export async function handleApi(req, env) {
         backupKeep = validateBackupKeep(body.backupKeep);
       if (body.backupHour !== undefined)
         backupHour = validateBackupHour(body.backupHour);
+      if (body.sourceIcon !== undefined && String(body.sourceIcon).trim()) {
+        let u;
+        try { u = new URL(String(body.sourceIcon).trim()); } catch {
+          throw new Error("源图标链接格式不对，须为 http/https 地址（留空用默认图标）");
+        }
+        if (!["http:", "https:"].includes(u.protocol) || !u.hostname)
+          throw new Error("源图标链接只支持 http/https（留空用默认图标）");
+      }
       if (body.backupRepo !== undefined && String(body.backupRepo).trim()
           && !parseRepoSetting(String(body.backupRepo).trim()))
         throw new Error("备份仓库格式不对，应为 owner/repo");
     } catch (e) { return err(e.message); }
     for (const k of SETTING_KEYS)
       if (body[k] !== undefined) await setSetting(env, k, body[k]);
+    // 填了源图标链接即以链接为准，清掉本地上传图，避免两边打架
+    if (body.sourceIcon !== undefined && String(body.sourceIcon).trim()) {
+      await setSetting(env, "sourceIconData", "");
+      await setSetting(env, "sourceIconUpdatedAt", "");
+    }
     if (urls) {
       await setSetting(env, "syncUrls", urls.join("\n"));
       await setSetting(env, "syncUrl", urls[0] || ""); // 兼容旧字段
@@ -748,6 +765,28 @@ export async function handleApi(req, env) {
         `${urls ? urls.length + " 个源" : ""}${interval !== null ? `，频率 ${interval} 小时` : ""}`
         + (body.syncEnabled !== undefined
           ? `，自动同步${body.syncEnabled === "1" || body.syncEnabled === true ? "开" : "关"}` : ""));
+    return json({ ok: true });
+  }
+  // 源图标本地上传：前端压成 512x512 JPEG 的 data URL 存 settings，
+  // 经公开端点 /source-icon.jpg 供客户端显示；清除后恢复默认图标。
+  if (path === "/api/source-icon/upload" && method === "POST") {
+    let dataUrl;
+    try { dataUrl = validateSourceIconDataUrl(body.dataUrl); }
+    catch (e) { return err(e.message); }
+    const updatedAt = String(Date.now());
+    await setSetting(env, "sourceIconData", dataUrl);
+    await setSetting(env, "sourceIconUpdatedAt", updatedAt);
+    await setSetting(env, "sourceIcon", ""); // 上传图优先，清链接防打架
+    await invalidateSourceCache();
+    await logOp(env, ip, "上传源图标", "");
+    return json({ ok: true, sourceIconPreview: `/source-icon.jpg?v=${updatedAt}` });
+  }
+  if (path === "/api/source-icon/clear" && method === "POST") {
+    await setSetting(env, "sourceIconData", "");
+    await setSetting(env, "sourceIconUpdatedAt", "");
+    await setSetting(env, "sourceIcon", "");
+    await invalidateSourceCache();
+    await logOp(env, ip, "清除源图标", "");
     return json({ ok: true });
   }
   // GitHub 文件托管设置：Token write-only，保存时为空表示不修改，接口永不回显原文

@@ -37,7 +37,7 @@ async function writeStaleSnapshot(payload, settings, nowMs, ctx) {
   try {
     const pick = {};
     for (const k of ["name","message","identifier","payURL","unlockURL","subtitle",
-      "description","website","tintColor","refreshTime"]) pick[k] = settings[k] || "";
+      "description","website","sourceIcon","sourceIconData","sourceIconUpdatedAt","tintColor","refreshTime"]) pick[k] = settings[k] || "";
     memStale = {
       payload, settings: pick, savedAt: nowMs,
       sourceKeyHash: settings.sourceKey ? await sha256Hex(settings.sourceKey) : "",
@@ -418,6 +418,60 @@ async function authorizeSource(req, env, url) {
   return { s, udid };
 }
 
+// 源图标与项目图标分开：后台「源图标链接」自定义（settings.sourceIcon），
+// 留空/非法回退本站默认图（青源 logo）；后台品牌位/登录/PWA 始终用项目图标。
+// 应用图标失效回退仍用默认图，不用源图标——源图标是源站品牌，
+// 拿它当每个应用的占位会让列表里一堆同图，且应用载荷走缓存不随源设置变。
+export const SOURCE_ICON_MAX_BYTES = 300 * 1024;
+// 本地上传的源图标：前端压成 512x512 JPEG 后以 data URL 存 settings.sourceIconData
+// （约几十 KB，D1 一行足够），经公开端点 /source-icon.jpg 供客户端拉取。
+export function parseSourceIconData(dataUrl) {
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || "").trim());
+  if (!m) return null;
+  let bytes;
+  try {
+    const bin = atob(m[2]);
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch { return null; }
+  if (!bytes.length || bytes.length > SOURCE_ICON_MAX_BYTES) return null;
+  const magicOk = m[1] === "jpeg"
+    ? bytes[0] === 0xff && bytes[1] === 0xd8
+    : bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (!magicOk) return null;
+  return { contentType: `image/${m[1]}`, bytes };
+}
+export function validateSourceIconDataUrl(dataUrl) {
+  const s = String(dataUrl || "").trim();
+  if (!/^data:image\/(jpeg|png);base64,/.test(s))
+    throw new Error("源图标只支持 JPG/PNG 图片，请重新选择");
+  if (s.length > SOURCE_ICON_MAX_BYTES * 1.4)
+    throw new Error("源图标图片太大，请换一张（压缩后须小于 300KB）");
+  if (!parseSourceIconData(s))
+    throw new Error("源图标图片数据损坏或格式不对，请重新选择");
+  return s;
+}
+export function resolveSourceIcon(s, origin) {
+  if (parseSourceIconData(s?.sourceIconData)) {
+    const v = String(s.sourceIconUpdatedAt || "").trim();
+    return `${origin}/source-icon.jpg${v ? `?v=${encodeURIComponent(v)}` : ""}`;
+  }
+  return sanitizeHttpUrl(s?.sourceIcon) || `${origin}/sourceicon.jpg`;
+}
+// 公开端点：私密源下客户端也要显示源头像，只返回图标本身，不泄露其他数据。
+// 无自定义图时跳默认项目图标；有自定义图带长缓存，靠 ?v= 时间戳破缓存。
+export async function handleSourceIcon(req, env) {
+  const url = new URL(req.url);
+  let s = {};
+  try { s = await getSettings(env); } catch { /* 查库失败也给默认图 */ }
+  const parsed = parseSourceIconData(s.sourceIconData);
+  if (!parsed)
+    return Response.redirect(`${url.origin}/sourceicon.jpg`, 302);
+  return new Response(parsed.bytes, { headers: {
+    "content-type": parsed.contentType,
+    "cache-control": "public, max-age=86400, immutable",
+  } });
+}
+
 function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
@@ -440,12 +494,12 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
       message,
       identifier: s.identifier || "com.example.source",
       sourceURL: `${url.origin}${url.pathname}`,
-      sourceicon: `${url.origin}/sourceicon.jpg`,
+      sourceicon: resolveSourceIcon(s, url.origin),
       payURL: s.payURL || "",
       unlockURL: s.unlockURL || "",
       subtitle,
       description: String(s.description || "").trim() || subtitle,
-      iconURL: `${url.origin}/sourceicon.jpg`,
+      iconURL: resolveSourceIcon(s, url.origin),
       website: sanitizeHttpUrl(s.website) || url.origin,
       tintColor: normalizeTint(s.tintColor),
     });
@@ -463,7 +517,7 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
       identifier: s.identifier || "com.example.source",
       subtitle,
       description: String(s.description || "").trim() || subtitle,
-      iconURL: `${url.origin}/sourceicon.jpg`,
+      iconURL: resolveSourceIcon(s, url.origin),
       website: sanitizeHttpUrl(s.website) || url.origin,
       tintColor: normalizeTint(s.tintColor),
     });
@@ -474,7 +528,7 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
     message,
     identifier: s.identifier || "",
     sourceURL: `${url.origin}/source.json`,
-    sourceicon: `${url.origin}/sourceicon.jpg`,
+    sourceicon: resolveSourceIcon(s, url.origin),
     payURL: s.payURL || "",
     unlockURL: s.unlockURL || "",
   });

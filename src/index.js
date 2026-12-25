@@ -1,6 +1,6 @@
 // 路由 + scheduled + queue 消费者
 import { handleApi } from "./admin.js";
-import { handleSource, handleAltStore, isQuotaError, QUOTA_ERROR_MSG } from "./source.js";
+import { handleSource, handleAltStore, handleSourceIcon, isQuotaError, QUOTA_ERROR_MSG } from "./source.js";
 import { setSetting, getSettings, nowSec } from "./_utils.js";
 import { maybeAutoSync } from "./sync.js";
 import { maybeAutoLinkScan, advanceLinkScan, processLinkScanShard } from "./linkcheck.js";
@@ -41,6 +41,7 @@ export default {
       headers.set("content-disposition", `attachment; filename="${key.split("-").slice(1).join("-") || "file.ipa"}"`);
       return new Response(obj.body, { headers });
     }
+    if (url.pathname === "/source-icon.jpg") return handleSourceIcon(req, env);
     if (url.pathname === "/source.json") return handleSource(req, env, { ctx });
     if (url.pathname === "/altstore.json") return handleAltStore(req, env, { ctx });
     if (url.pathname === "/" || url.pathname === "/admin") {

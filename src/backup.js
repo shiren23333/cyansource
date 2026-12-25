@@ -44,7 +44,7 @@ export function resolveBackupConfig(settings = {}) {
 // 备份内容构建（手动导出与自动备份共用）：全部应用 + 非敏感设置 + 黑名单。
 // 绝不含 passwordHash、sourceKey、githubToken、githubFetchToken、backupToken。
 const EXPORT_SETTING_KEYS = ["name","message","identifier","payURL","unlockURL",
-  "subtitle","description","website","tintColor","maxIpsPerUdid","maxUdidsPerIp"];
+  "subtitle","description","website","sourceIcon","sourceIconData","sourceIconUpdatedAt","tintColor","maxIpsPerUdid","maxUdidsPerIp"];
 export async function buildBackup(env, settings) {
   const s = settings || await getSettings(env);
   const { results } = await env.DB.prepare("SELECT * FROM apps ORDER BY id").all();
