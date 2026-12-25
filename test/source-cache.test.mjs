@@ -69,7 +69,7 @@ test("第二次拉取命中缓存，不再查 apps 表，结构不变", async ()
   assert.equal(r1.status, 200);
   assert.equal(r1.headers.get("x-source-cache"), "miss");
   const b1 = await r1.json();
-  assert.deepEqual(Object.keys(b1), ["name", "message", "identifier", "sourceURL", "sourceicon", "payURL", "unlockURL", "apps"]);
+  assert.deepEqual(Object.keys(b1), ["name", "message", "identifier", "sourceURL", "sourceicon", "payURL", "unlockURL", "subtitle", "description", "iconURL", "website", "tintColor", "featuredApps", "apps"]);
   assert.equal(b1.apps.length, 2);
   assert.equal(b1.apps[0].downloadURL, "https://x/a.ipa");
   assert.equal(state.appsQueries, 1);

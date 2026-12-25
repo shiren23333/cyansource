@@ -286,8 +286,10 @@ test("两端点输出 category；eSign type 有分类时输出分类、无分类
   });
   const esign = await (await handleSource(new Request("https://example.workers.dev/source.json"), env)).json();
   const byName = Object.fromEntries(esign.apps.map((a) => [a.name, a]));
-  assert.deepEqual([byName["有分类"].type, byName["有分类"].category], ["游戏", "游戏"]);
-  assert.deepEqual([byName["无分类"].type, byName["无分类"].category], ["com.x.y", ""]);
+  // 双端合并：category 为 AltStore 英文枚举，中文分类在 type/categoryName
+  assert.deepEqual([byName["有分类"].type, byName["有分类"].category, byName["有分类"].categoryName],
+    ["游戏", "games", "游戏"]);
+  assert.deepEqual([byName["无分类"].type, byName["无分类"].category], ["com.x.y", "other"]);
 
   const alt = await (await handleAltStore(new Request("https://example.workers.dev/altstore.json"), env)).json();
   const altByName = Object.fromEntries(alt.apps.map((a) => [a.name, a]));

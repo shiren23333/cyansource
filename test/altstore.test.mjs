@@ -81,7 +81,8 @@ test("altstore 结构：顶层品牌字段 + apps/versions 标准形状", async 
   assert.equal(r.status, 200);
   const b = await r.json();
   assert.deepEqual(Object.keys(b),
-    ["name", "identifier", "subtitle", "description", "iconURL", "website", "tintColor", "featuredApps", "apps"]);
+    ["name", "message", "identifier", "sourceURL", "sourceicon", "payURL", "unlockURL",
+     "subtitle", "description", "iconURL", "website", "tintColor", "featuredApps", "apps"]);
   assert.equal(b.name, "我的源");
   assert.equal(b.identifier, "com.me.source");
   assert.equal(b.subtitle, "副标题");
@@ -90,7 +91,9 @@ test("altstore 结构：顶层品牌字段 + apps/versions 标准形状", async 
   assert.equal(b.website, "https://me.example/");
   assert.equal(b.tintColor, "123ABC"); // 剥 # 并大写
   assert.deepEqual(Object.keys(b.apps[0]),
-    ["name", "bundleIdentifier", "developerName", "category", "subtitle", "localizedDescription", "iconURL", "tintColor", "versions", "appPermissions"]);
+    ["name", "type", "category", "categoryName", "version", "versionDate", "versionDescription",
+     "lock", "downloadURL", "isLanZouCloud", "iconURL", "tintColor", "size", "pinned",
+     "bundleIdentifier", "developerName", "subtitle", "localizedDescription", "versions", "appPermissions"]);
   assert.equal(b.apps[0].bundleIdentifier, "com.real.app");
   assert.equal(b.apps[0].developerName, "我的源");
   assert.equal(b.apps[0].tintColor, "FF8800");
@@ -241,4 +244,39 @@ test("AltStore 严格解码清洗：坏链接跳过、中文链接编码、非�
       assert.ok(!Number.isNaN(Date.parse(v.date)));
     }
   }
+});
+
+test("双端兼容：两端点同一份合并格式，eSign 与 AltStore 字段齐全", async () => {
+  const { env } = mockEnv({
+    settings: { name: "我的源", identifier: "com.me.source", message: "公告 {appsCount}" },
+    apps: [
+      appRow({ id: 1, name: "游戏应用", category: "游戏", bundleIdentifier: "com.game.app", pinned: 1 }),
+      appRow({ id: 2, name: "坏链接", downloadURL: "", versionDate: "2026-12-19" }),
+    ],
+  });
+  const esign = await (await pullEsign(env)).json();
+  const alt = await (await pullAlt(env)).json();
+  // 顶层双字段并存，公告占位符照常替换
+  for (const b of [esign, alt]) {
+    assert.equal(b.message, "公告 2");
+    assert.equal(b.sourceicon, "https://example.workers.dev/sourceicon.jpg");
+    assert.equal(b.iconURL, "https://example.workers.dev/sourceicon.jpg");
+    assert.ok("payURL" in b && "unlockURL" in b && "subtitle" in b && "website" in b);
+    assert.deepEqual(b.featuredApps, ["com.game.app"]);
+    assert.equal(b.apps.length, 1); // 无有效下载链接不进合并输出
+    const a = b.apps[0];
+    // eSign 字段
+    assert.equal(a.type, "游戏"); // 中文分类保存在 type
+    assert.equal(a.categoryName, "游戏");
+    assert.equal(a.version, "1.0");
+    assert.equal(a.downloadURL, "https://x/a.ipa");
+    assert.equal(a.pinned, 1);
+    // AltStore 字段（严格解码合法）
+    assert.equal(a.category, "games");
+    assert.equal(a.bundleIdentifier, "com.game.app");
+    assert.equal(a.versions[0].downloadURL, "https://x/a.ipa");
+    assert.ok(Number.isInteger(a.versions[0].size));
+    assert.ok(a.appPermissions);
+  }
+  assert.deepEqual(esign.apps, alt.apps); // 两端点 apps 完全一致
 });
