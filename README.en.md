@@ -22,8 +22,21 @@ eSign-style and AltStore-style — so eSign, AltStore, SideStore, Feather, and s
 can all subscribe directly. It deploys as an empty site with no third-party app data;
 you add or import your own apps from the admin panel.
 
+> **Everything runs from a single web browser**: open the admin URL to manage apps, import and sync, run checks and cleanup, and change settings — on a phone browser too, or add it to your home screen and open it full-screen like an app. No client to install.
+
+## Preview
+
+| Sign in | Overview |
+| --- | --- |
+| ![Sign in](docs/preview/01-login-dark.png) | ![Overview](docs/preview/02-overview-dark.png) |
+
+| Apps (dark) | Apps (light) |
+| --- | --- |
+| ![Apps dark](docs/preview/03-apps-dark.png) | ![Apps light](docs/preview/04-apps-light.png) |
+
 ## Table of Contents
 
+- [Preview](#preview)
 - [Features](#features)
 - [Quick Start](#quick-start)
 - [Usage](#usage)
