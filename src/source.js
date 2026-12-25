@@ -13,7 +13,7 @@ import { bumpSourcePull } from "./ops.js";
 // workers.dev 上 Cache API 不保证可用，全部 try/catch 兜底，缓存失败不影响拉源。
 // 注意：缓存只存 apps 数据，私密密钥校验与 UDID 拉黑检查在返回前照常执行，绝不绕过。
 export const SOURCE_CACHE_TTL_MS = 60_000;
-const CACHE_KEY_URL = "https://source-cache.invalid/apps-v6";
+const CACHE_KEY_URL = "https://source-cache.invalid/apps-v7";
 // 源品牌默认主题色（自有配色，与图标一致；后台「源设置」可改 tintColor）
 export const DEFAULT_SOURCE_TINT = "14B8A6";
 let memCache = null; // { payload: {appsJson,count,recent}, expiresAt }
@@ -23,7 +23,7 @@ let memCache = null; // { payload: {appsJson,count,recent}, expiresAt }
 // 查库抛错时校验密钥哈希后返回旧副本，响应头 x-source-cache: stale；
 // UDID 拉黑此时无法查库，跳过。workers.dev Cache API 可能被逐出，失败静默。
 export const STALE_SNAPSHOT_TTL_MS = 7 * 86400e3;
-const STALE_CACHE_KEY_URL = "https://source-cache.invalid/apps-stale-v1";
+const STALE_CACHE_KEY_URL = "https://source-cache.invalid/apps-stale-v2";
 let memStale = null; // { payload, settings, sourceKeyHash, savedAt }
 const staleCacheKey = () => new Request(STALE_CACHE_KEY_URL);
 
@@ -148,29 +148,55 @@ export function normalizeTint(v, fallback = DEFAULT_SOURCE_TINT) {
   const t = String(v || "").trim().replace(/^#/, "");
   return /^[0-9A-Fa-f]{6}$/.test(t) ? t.toUpperCase() : fallback;
 }
+// AltStore/SideStore 用 Swift Codable 严格解码：downloadURL/iconURL 是 URL 类型、
+// date 是 Date、size 是 Int64。导入数据里只要有一条链接为空/含空格中文未编码、
+// 日期非法（如 2026-13-45）、size 小数，整个源都会解码失败报「not valid JSON」。
+// 输出前逐条清洗：链接编码并校验 http(s)，无效下载链接的条目不进 AltStore 输出
+// （eSign 输出不受影响），图标无效回退本站图标，日期按解析结果格式化，size 取整。
+export function sanitizeHttpUrl(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(encodeURI(s));
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname ? u.href : "";
+  } catch { return ""; }
+}
+// AltStore category 只认英文枚举值（developer/entertainment/games/lifestyle/other/
+// photo-video/social/utilities），中文分类映射过去，未知/空归 other
+const ALT_CATEGORY = { "游戏": "games", "社交": "social", "影音": "entertainment", "办公": "utilities", "其他": "other" };
+const ALT_CATEGORY_OK = new Set(["developer","entertainment","games","lifestyle","other","photo-video","social","utilities"]);
+export function toAltCategory(v) {
+  const s = String(v || "").trim();
+  if (ALT_CATEGORY[s]) return ALT_CATEGORY[s];
+  const lower = s.toLowerCase();
+  return ALT_CATEGORY_OK.has(lower) ? lower : "other";
+}
 export function toAltStoreApp(a, { sourceIdentifier = "", sourceName = "", origin = "" } = {}) {
+  const downloadURL = sanitizeHttpUrl(a.downloadURL);
+  if (!downloadURL) return null; // 无有效下载链接：AltStore 无法解码/安装，跳过该条
   const desc = String(a.versionDescription || "");
   const subtitle = (desc.split(/\r?\n/)[0] || "").trim().slice(0, 80);
-  const date = /^\d{4}-\d{2}-\d{2}/.test(String(a.versionDate || ""))
-    ? String(a.versionDate).slice(0, 10) : "2000-01-01";
+  const dateMs = versionDateKey(a.versionDate);
+  const date = dateMs !== null ? new Date(dateMs).toISOString().slice(0, 10) : "2000-01-01";
+  const icon = a.iconStatus === "dead" ? "" : sanitizeHttpUrl(a.iconURL);
+  const size = Math.max(0, Math.trunc(Number(a.size) || 0));
   return {
-    name: a.name,
+    name: String(a.name || "").trim() || "未命名应用",
     bundleIdentifier: resolveBundleIdentifier(a, sourceIdentifier),
     developerName: sourceName || "",
-    // 标准外字段：支持分类的工具可用，不支持的忽略；subtitle 保持原逻辑不被分类污染
-    category: String(a.category || ""),
+    category: toAltCategory(a.category),
     subtitle,
     localizedDescription: desc,
-    iconURL: (a.iconStatus === "dead" || !a.iconURL)
-      ? (origin ? `${origin}/sourceicon.jpg` : "") : a.iconURL,
+    iconURL: icon || (origin ? `${origin}/sourceicon.jpg` : "https://example.com/sourceicon.jpg"),
     tintColor: normalizeTint(a.tintColor),
     versions: [{
       version: String(a.version || "").trim() || "1.0",
       date,
-      downloadURL: a.downloadURL || "",
-      size: Number(a.size) || 0,
+      downloadURL,
+      size,
       localizedDescription: desc,
     }],
+    appPermissions: { entitlements: [], privacy: {} },
   };
 }
 
@@ -275,12 +301,21 @@ async function getAppsPayload(env, nowMs, ctx, brand = {}, stale = null) {
       iconURL: a.iconStatus === "dead" && brand.origin ? `${brand.origin}/sourceicon.jpg` : a.iconURL,
       tintColor: a.tintColor, size: a.size, pinned: Number(a.pinned) ? 1 : 0,
     }))),
-    altAppsJson: JSON.stringify(apps.map((a) => toAltStoreApp(a, {
-      sourceIdentifier: brand.identifier, sourceName: brand.name, origin: brand.origin,
-    }))),
-    // AltStore featuredApps：置顶应用的 bundleIdentifier（标准字段）
-    featuredJson: JSON.stringify(apps.filter((a) => Number(a.pinned))
-      .map((a) => resolveBundleIdentifier(a, brand.identifier))),
+    // AltStore 输出：跳过无有效下载链接条目，同 bundleIdentifier 只留第一条
+    // （已按置顶/日期新到旧排序，即留最新），避免客户端按包名建索引冲突
+    ...(() => {
+      const seen = new Set(), altApps = [], featured = [];
+      for (const a of apps) {
+        const alt = toAltStoreApp(a, {
+          sourceIdentifier: brand.identifier, sourceName: brand.name, origin: brand.origin,
+        });
+        if (!alt || seen.has(alt.bundleIdentifier)) continue;
+        seen.add(alt.bundleIdentifier);
+        altApps.push(alt);
+        if (Number(a.pinned)) featured.push(alt.bundleIdentifier);
+      }
+      return { altAppsJson: JSON.stringify(altApps), featuredJson: JSON.stringify(featured) };
+    })(),
     brandKey,
     count: apps.length, // 可见条数，公告 {appsCount} 与实际输出一致
     hiddenCount: rows.length - apps.length,
@@ -370,7 +405,7 @@ function buildSourceResponse(format, s, payload, url, udid, nowMs, cacheMark) {
       subtitle,
       description: String(s.description || "").trim() || subtitle,
       iconURL: `${url.origin}/sourceicon.jpg`,
-      website: String(s.website || "").trim() || url.origin,
+      website: sanitizeHttpUrl(s.website) || url.origin,
       tintColor: normalizeTint(s.tintColor),
     });
     return new Response(`${head.slice(0, -1)},"featuredApps":${payload.featuredJson || "[]"},"apps":${payload.altAppsJson}}`, { headers });
