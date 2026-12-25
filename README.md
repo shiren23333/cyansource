@@ -12,7 +12,8 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-151%20passing-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.0.1-blue.svg)
+![Tests](https://img.shields.io/badge/Tests-159%20passing-brightgreen.svg)
 
 </div>
 
@@ -52,6 +53,7 @@ AltStore、SideStore、Feather 都能直接订阅。空站部署，不含任何�
 - `/source.json` —— 双端兼容合并格式（推荐）：顶层与每条应用同时含 eSign 字段与 AltStore 字段，全能签、轻松签、eSign、AltStore、SideStore、Feather 订阅同一个地址即可
 - `/altstore.json` —— 同一份合并格式，旧地址兼容保留，已订阅的不用换
 - 两端共用私密密钥、UDID 拉黑与拉取缓存，数据库不可用时返回兜底副本仍可拉源；源输出按版本日期新到旧，置顶应用排最前
+- 源图标可在后台自定义（客户端显示的源头像）：基本设置里选择本地图片上传（自动裁方形压缩存本站）或填源图标链接，留空用默认图标，与项目图标分开
 
 ### 应用管理
 

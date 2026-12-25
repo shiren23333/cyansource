@@ -12,7 +12,8 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-151%20passing-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.0.1-blue.svg)
+![Tests](https://img.shields.io/badge/Tests-159%20passing-brightgreen.svg)
 
 </div>
 
@@ -53,6 +54,7 @@ you add or import your own apps from the admin panel.
 - Both endpoints share the private key check, UDID blocklist, and pull cache; if the database
   the database is unavailable, a fallback copy is served so clients can still pull the source.
   Apps are sorted newest first, with pinned apps on top
+- The source icon shown in clients can be customized in the admin: pick a local image to upload (auto-cropped square, compressed, stored on your site) or set a source icon URL in Basic settings; blank uses the default, separate from the project logo
 
 ### App management
 
