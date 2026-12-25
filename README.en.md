@@ -12,14 +12,12 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-150%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/Tests-151%20passing-brightgreen.svg)
 
 </div>
 
 CyanSource is an app source running on Cloudflare Worker + D1,
-with a mobile-friendly bilingual (Chinese/English) admin panel (PWA: add to home screen for full-screen use). The same app data is served in two source formats —
-eSign-style and AltStore-style — so eSign, AltStore, SideStore, Feather, and similar tools
-can all subscribe directly. It deploys as an empty site with no third-party app data;
+with a mobile-friendly bilingual (Chinese/English) admin panel (PWA: add to home screen for full-screen use). The same app data is served in one merged dual-compatible format, so eSign, AltStore, SideStore, Feather, and similar tools can all subscribe to a single URL. It deploys as an empty site with no third-party app data;
 you add or import your own apps from the admin panel.
 
 > **Everything runs from a single web browser**: open the admin URL to manage apps, import and sync, run checks and cleanup, and change settings — on a phone browser too, or add it to your home screen and open it full-screen like an app. No client to install.
@@ -48,10 +46,10 @@ you add or import your own apps from the admin panel.
 
 ## Features
 
-### Two source formats, one dataset
+### One universal address for both tool families
 
-- `/source.json` — eSign / N1 style, ready for eSign and similar signing tools
-- `/altstore.json` — AltStore / SideStore / Feather style, including featured apps (`featuredApps`)
+- `/source.json` — merged dual-compatible format (recommended): the top level and every app carry both eSign fields and AltStore fields, so eSign-style tools and AltStore / SideStore / Feather all subscribe to the same URL
+- `/altstore.json` — the same merged format, kept for compatibility; existing subscriptions keep working
 - Both endpoints share the private key check, UDID blocklist, and pull cache; if the database
   the database is unavailable, a fallback copy is served so clients can still pull the source.
   Apps are sorted newest first, with pinned apps on top
@@ -126,8 +124,8 @@ admin panel, and add or import your apps.
 | Path | Purpose |
 |---|---|
 | `/admin` | Admin panel (mobile-friendly) |
-| `/source.json` | Subscription URL for eSign-style tools |
-| `/altstore.json` | Subscription URL for AltStore / SideStore / Feather |
+| `/source.json` | Universal subscription URL (recommended, both tool families) |
+| `/altstore.json` | Same universal data (legacy address kept) |
 
 With private mode enabled, subscription URLs must carry the key; copy the full URL
 from "Source Settings → Client Source URLs" in the admin panel.

@@ -12,12 +12,12 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Tests](https://img.shields.io/badge/Tests-150%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/Tests-151%20passing-brightgreen.svg)
 
 </div>
 
 青源（CyanSource）是一个 iOS 应用资源分发源站，基于 Cloudflare Worker + D1 构建，面向 iOS 系统的签名工具客户端：带手机可用的中英文双语管理后台（支持 PWA 添加到主屏幕，全屏打开），
-同一份应用数据同时输出 eSign 风格与 AltStore 风格两种源格式，全能签、轻松签、eSign、
+同一份应用数据输出双端兼容合并格式，一个源地址全能签、轻松签、eSign、
 AltStore、SideStore、Feather 都能直接订阅。空站部署，不含任何第三方应用数据，
 应用在后台自己添加或导入。
 
@@ -47,10 +47,10 @@ AltStore、SideStore、Feather 都能直接订阅。空站部署，不含任何�
 
 ## 功能特性
 
-### 双格式源，一份数据
+### 双端兼容，一个地址
 
-- `/source.json` —— eSign / N1 风格，全能签、轻松签、eSign 等直接订阅
-- `/altstore.json` —— AltStore / SideStore / Feather 风格，含精选（featuredApps）
+- `/source.json` —— 双端兼容合并格式（推荐）：顶层与每条应用同时含 eSign 字段与 AltStore 字段，全能签、轻松签、eSign、AltStore、SideStore、Feather 订阅同一个地址即可
+- `/altstore.json` —— 同一份合并格式，旧地址兼容保留，已订阅的不用换
 - 两端共用私密密钥、UDID 拉黑与拉取缓存，数据库不可用时返回兜底副本仍可拉源；源输出按版本日期新到旧，置顶应用排最前
 
 ### 应用管理
@@ -109,8 +109,8 @@ wrangler deploy
 | 地址 | 用途 |
 |---|---|
 | `/admin` | 管理后台（手机可用） |
-| `/source.json` | eSign / 全能签 / 轻松签订阅地址 |
-| `/altstore.json` | AltStore / SideStore / Feather 订阅地址 |
+| `/source.json` | 双端兼容订阅地址（推荐，eSign 类与 AltStore 类通用） |
+| `/altstore.json` | 同一份双端兼容数据（旧地址兼容保留） |
 
 开启源私密后，订阅地址需带密钥，后台「源设置 → 客户端源地址」可一键复制完整地址。
 
@@ -145,7 +145,7 @@ flowchart LR
         B["AltStore / SideStore / Feather"]
     end
     subgraph CF["Cloudflare"]
-        W["Worker<br/>后台 + 双格式源输出"]
+        W["Worker<br/>后台 + 双端兼容源输出"]
         DB[("D1 数据库<br/>应用 / 设置 / 日志")]
         Q["Queues<br/>直链并行扫描"]
         C["Cache<br/>源拉取缓存 + 兜底副本"]
@@ -173,7 +173,7 @@ wrangler.toml      部署配置（填 database_id）
 src/index.js       路由 + 定时任务 + 队列消费者
 src/admin.js       后台接口 /api/*
 src/sync.js        源拉取 / 导入 / 同步
-src/source.js      双格式源输出 + UDID 监控 + 缓存
+src/source.js      双端兼容源输出 + UDID 监控 + 缓存
 src/linkcheck.js   直链 / 图标失效检测
 src/github.js      GitHub Releases 文件托管
 src/normalize.js   主流源格式兼容
