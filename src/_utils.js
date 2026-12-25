@@ -1,9 +1,12 @@
 // 通用工具：JSON 响应、PBKDF2 密码、cookie、会话、设置读写
 export function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", ...headers },
-  });
+  const h = new Headers({ "content-type": "application/json; charset=utf-8" });
+  for (const [k, v] of Object.entries(headers)) {
+    // set-cookie 可为数组：逐条 append，不能逗号合并（Expires 等属性含逗号会串）
+    if (Array.isArray(v)) for (const item of v) h.append(k, item);
+    else h.set(k, v);
+  }
+  return new Response(JSON.stringify(data), { status, headers: h });
 }
 export const err = (msg, status = 400) => json({ error: msg }, status);
 
@@ -56,24 +59,49 @@ export async function createSession(env, remember = true) {
     // 旧库尚未加 remember 列时兜底（部署迁移后走上面）
     await env.DB.prepare("INSERT INTO sessions(token, expires) VALUES(?,?)").bind(token, expires).run();
   }
-  const base = `session=${token}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned`;
-  return remember ? `${base}; Max-Age=${7 * 24 * 3600}` : base;
+  return sessionCookies(token, remember);
+}
+
+// 双 cookie 同 token：
+// - session（SameSite=Lax）：第一方场景，Safari 直开与 iOS 主屏幕 PWA 存这个。
+//   iOS standalone 不存 Partitioned/第三方 cookie，只发下面那份会导致 PWA 登录后立刻掉线。
+// - session_x（SameSite=None; Partitioned）：内嵌 iframe 跨站场景靠这个。
+// 两份都 HttpOnly，JS 读不到；任一回传即认。
+export function sessionCookies(token, remember) {
+  const age = remember ? `; Max-Age=${7 * 24 * 3600}` : "";
+  return [
+    `session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax${age}`,
+    `session_x=${token}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned${age}`,
+  ];
+}
+export function clearSessionCookies() {
+  return [
+    "session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+    "session_x=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0",
+    // 旧版单 cookie 是 SameSite=None; Partitioned 的 session，清掉残留
+    "session=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0",
+  ];
+}
+export function sessionTokens(req) {
+  const c = parseCookies(req);
+  return [...new Set([c.session, c.session_x].filter(Boolean))];
 }
 
 // 返回有效会话行 {expires, remember}，无/过期返回 null。
 // 旧会话（加列前创建）remember 默认 1，按保持登录处理，不无故踢下线。
 export async function getSession(req, env) {
-  const token = parseCookies(req).session;
-  if (!token) return null;
-  let row;
-  try {
-    row = await env.DB.prepare("SELECT expires, remember FROM sessions WHERE token=?").bind(token).first();
-  } catch {
-    row = await env.DB.prepare("SELECT expires FROM sessions WHERE token=?").bind(token).first();
-    if (row) row.remember = 1;
+  for (const token of sessionTokens(req)) {
+    let row;
+    try {
+      row = await env.DB.prepare("SELECT expires, remember FROM sessions WHERE token=?").bind(token).first();
+    } catch {
+      row = await env.DB.prepare("SELECT expires FROM sessions WHERE token=?").bind(token).first();
+      if (row) row.remember = 1;
+    }
+    if (row && row.expires > Date.now())
+      return { expires: row.expires, remember: row.remember == null ? true : !!row.remember };
   }
-  if (!row || row.expires <= Date.now()) return null;
-  return { expires: row.expires, remember: row.remember == null ? true : !!row.remember };
+  return null;
 }
 
 export async function isAuthed(req, env) {

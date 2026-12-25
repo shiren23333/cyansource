@@ -1,5 +1,5 @@
 // /api/*：后台 JSON 接口
-import { json, err, hashPassword, verifyPassword, createSession, isAuthed, getSession, getSettings, setSetting, setSettings, parseCookies } from "./_utils.js";
+import { json, err, hashPassword, verifyPassword, createSession, clearSessionCookies, sessionTokens, isAuthed, getSession, getSettings, setSetting, setSettings, parseCookies } from "./_utils.js";
 
 import { APP_FIELDS, appValues, fetchSourceList, importList, analyzeImport, analyzeUpsert, upsertList, runSync, checkSyncSources, parseSyncUrls, validateSyncUrls, resolveSyncUrls, migrateSyncUrls, addSyncUrl, resolveSyncDeleteDead, SYNC_CHUNK_SIZE } from "./sync.js";
 import { extractList, validateSyncIntervalHours, resolveSyncIntervalHours } from "./normalize.js";
@@ -154,9 +154,9 @@ export async function handleApi(req, env) {
     return json({ ok: true, remember: body.remember === true }, 200, { "set-cookie": await createSession(env, body.remember === true) });
   }
   if (path === "/api/logout" && method === "POST") {
-    const token = parseCookies(req).session;
-    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(token).run();
-    return json({ ok: true }, 200, { "set-cookie": "session=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0" });
+    for (const token of sessionTokens(req))
+      await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(token).run();
+    return json({ ok: true }, 200, { "set-cookie": clearSessionCookies() });
   }
 
   if (!(await isAuthed(req, env))) return err("未登录", 401);
