@@ -126,3 +126,46 @@ test("前端：勾选框默认不勾选，未保持会话靠 sessionStorage 标�
   // 退出清标志
   assert.match(html, /async function logout\(\)\{sessionStorage\.removeItem\(SESSION_FLAG\)/);
 });
+
+test("双 cookie：Lax 给 PWA/Safari、None;Partitioned 给内嵌 iframe，同 token 任一回传即认", async () => {
+  const { env } = await mockEnv();
+  const res = await handleApi(req("/api/login", "POST", { password: PW, remember: true }), env);
+  const cookies = res.headers.getSetCookie ? res.headers.getSetCookie() : [cookieOf(res)];
+  assert.equal(cookies.length, 2);
+  const lax = cookies.find((c) => c.startsWith("session="));
+  const cross = cookies.find((c) => c.startsWith("session_x="));
+  assert.match(lax, /SameSite=Lax/); assert.doesNotMatch(lax, /Partitioned/);
+  assert.match(cross, /SameSite=None; Partitioned/);
+  assert.match(lax, /HttpOnly/); assert.match(cross, /HttpOnly/);
+  assert.match(lax, /Max-Age=604800/); assert.match(cross, /Max-Age=604800/);
+  const token = lax.match(/session=([^;]+)/)[1];
+  assert.equal(cross.match(/session_x=([^;]+)/)[1], token);
+  // 只回传任一份都登录（PWA 只存 Lax、iframe 只回 Partitioned）
+  for (const cookie of [`session=${token}`, `session_x=${token}`]) {
+    const st = await (await handleApi(req("/api/status", "GET", undefined, cookie), env)).json();
+    assert.equal(st.authed, true);
+  }
+  // 未勾选两份都无 Max-Age
+  const res2 = await handleApi(req("/api/login", "POST", { password: PW, remember: false }), env);
+  for (const c of res2.headers.getSetCookie()) assert.doesNotMatch(c, /Max-Age=/);
+});
+
+test("退出清两份 cookie 并删会话；改密后新会话双 cookie 且保持原 remember", async () => {
+  const { env, sessions } = await mockEnv();
+  const res = await handleApi(req("/api/login", "POST", { password: PW, remember: true }), env);
+  const token = tokenOf(res);
+  const out = await handleApi(req("/api/logout", "POST", {}, `session_x=${token}`), env);
+  assert.equal(sessions.has(token), false);
+  const cleared = out.headers.getSetCookie();
+  assert.ok(cleared.some((c) => c.startsWith("session=") && /SameSite=Lax/.test(c) && /Max-Age=0/.test(c)));
+  assert.ok(cleared.some((c) => c.startsWith("session_x=") && /Partitioned/.test(c) && /Max-Age=0/.test(c)));
+
+  const res2 = await handleApi(req("/api/login", "POST", { password: PW, remember: false }), env);
+  const t2 = tokenOf(res2);
+  const ch = await handleApi(req("/api/change-password", "POST",
+    { oldPassword: PW, newPassword: "new-password-456" }, `session=${t2}`), env);
+  assert.equal(ch.status, 200);
+  assert.equal(ch.headers.getSetCookie().length, 2);
+  const st = await (await handleApi(req("/api/status", "GET", undefined, `session=${tokenOf(ch)}`), env)).json();
+  assert.deepEqual([st.authed, st.remember], [true, false]);
+});
