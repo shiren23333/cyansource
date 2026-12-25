@@ -291,7 +291,7 @@ test("两端点输出 category；eSign type 有分类时输出分类、无分类
 
   const alt = await (await handleAltStore(new Request("https://example.workers.dev/altstore.json"), env)).json();
   const altByName = Object.fromEntries(alt.apps.map((a) => [a.name, a]));
-  assert.equal(altByName["有分类"].category, "游戏");
+  assert.equal(altByName["有分类"].category, "games"); // AltStore 只认英文枚举
   assert.equal(altByName["有分类"].subtitle, "更新说明第一行"); // subtitle 不被分类污染
-  assert.equal(altByName["无分类"].category, "");
+  assert.equal(altByName["无分类"].category, "other");
 });

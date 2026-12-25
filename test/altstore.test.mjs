@@ -87,10 +87,10 @@ test("altstore 结构：顶层品牌字段 + apps/versions 标准形状", async 
   assert.equal(b.subtitle, "副标题");
   assert.equal(b.description, "源简介");
   assert.equal(b.iconURL, "https://example.workers.dev/sourceicon.jpg");
-  assert.equal(b.website, "https://me.example");
+  assert.equal(b.website, "https://me.example/");
   assert.equal(b.tintColor, "123ABC"); // 剥 # 并大写
   assert.deepEqual(Object.keys(b.apps[0]),
-    ["name", "bundleIdentifier", "developerName", "category", "subtitle", "localizedDescription", "iconURL", "tintColor", "versions"]);
+    ["name", "bundleIdentifier", "developerName", "category", "subtitle", "localizedDescription", "iconURL", "tintColor", "versions", "appPermissions"]);
   assert.equal(b.apps[0].bundleIdentifier, "com.real.app");
   assert.equal(b.apps[0].developerName, "我的源");
   assert.equal(b.apps[0].tintColor, "FF8800");
@@ -197,4 +197,48 @@ test("normalizeTint：剥 #、非法回退", () => {
   assert.equal(normalizeTint("FF8800"), "FF8800");
   assert.equal(normalizeTint("red"), "14B8A6");
   assert.equal(normalizeTint(""), "14B8A6");
+});
+
+test("AltStore 严格解码清洗：坏链接跳过、中文链接编码、非法日期/小数 size/中文分类修正", async () => {
+  const { env } = mockEnv({
+    settings: { identifier: "com.me.s", name: "源", website: "不是链接" },
+    apps: [
+      appRow({ id: 1, name: "空链接", downloadURL: "" }),
+      appRow({ id: 2, name: "中文", downloadURL: "https://x/应用 包.ipa", iconURL: "坏图标",
+        versionDate: "2026-13-45", size: 12.5, category: "游戏" }),
+      appRow({ id: 3, name: null, versionDate: "2026/12/01", size: -5, category: "影音" }),
+      appRow({ id: 4, name: "同包旧版", bundleIdentifier: "com.dup.app", version: "1.0", versionDate: "2026-12-01" }),
+      appRow({ id: 5, name: "同包新版", bundleIdentifier: "com.dup.app", version: "2.0", versionDate: "2026-12-20", pinned: 1 }),
+    ],
+  });
+  const b = await (await pullAlt(env)).json();
+  assert.equal(b.website, "https://example.workers.dev"); // 非法 website 回退本站
+  const names = b.apps.map((a) => a.name);
+  assert.ok(!names.includes("空链接")); // 无有效下载链接不进 AltStore 输出
+  const zh = b.apps.find((a) => a.name === "中文");
+  assert.equal(zh.versions[0].downloadURL, "https://x/%E5%BA%94%E7%94%A8%20%E5%8C%85.ipa");
+  assert.equal(zh.iconURL, "https://example.workers.dev/sourceicon.jpg");
+  assert.equal(zh.versions[0].date, "2000-01-01");
+  assert.equal(zh.versions[0].size, 12);
+  assert.equal(zh.category, "games");
+  const unnamed = b.apps.find((a) => a.name === "未命名应用");
+  assert.equal(unnamed.versions[0].date, "2026-12-01");
+  assert.equal(unnamed.versions[0].size, 0);
+  assert.equal(unnamed.category, "entertainment");
+  // 同 bundleIdentifier 只留最新一条，featured 只含保留的置顶
+  const dup = b.apps.filter((a) => a.bundleIdentifier === "com.dup.app");
+  assert.equal(dup.length, 1);
+  assert.equal(dup[0].versions[0].version, "2.0");
+  assert.deepEqual(b.featuredApps, ["com.dup.app"]);
+  // 全量字段类型核对（模拟 Swift Codable 严格解码）
+  for (const a of b.apps) {
+    assert.equal(typeof a.name, "string");
+    assert.ok(/^https?:\/\//.test(a.iconURL));
+    assert.ok(["developer","entertainment","games","lifestyle","other","photo-video","social","utilities"].includes(a.category));
+    for (const v of a.versions) {
+      assert.ok(/^https?:\/\//.test(v.downloadURL) && !v.downloadURL.includes(" "));
+      assert.ok(Number.isInteger(v.size) && v.size >= 0);
+      assert.ok(!Number.isNaN(Date.parse(v.date)));
+    }
+  }
 });
