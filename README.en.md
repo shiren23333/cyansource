@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Version](https://img.shields.io/badge/Version-1.0.1-blue.svg)
+![Version](https://img.shields.io/badge/Version-1.1-blue.svg)
 ![Tests](https://img.shields.io/badge/Tests-159%20passing-brightgreen.svg)
 
 </div>
