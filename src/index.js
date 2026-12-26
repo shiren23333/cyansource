@@ -6,6 +6,7 @@ import { maybeAutoSync } from "./sync.js";
 import { maybeAutoLinkScan, advanceLinkScan, processLinkScanShard } from "./linkcheck.js";
 import { maybeAutoBackup } from "./backup.js";
 import { cleanupOpLogs } from "./ops.js";
+import { handleChunkedDownload } from "./chunked.js";
 
 // 原 10 分钟任务（公告刷新/清理/自动同步推进）的节奏守卫：
 // cron 改每分钟触发后，用时间戳保证这组任务仍约每 10 分钟跑一次不重复。
@@ -28,6 +29,11 @@ export default {
           : "服务器内部错误：" + (e?.message || "未知") }),
           { status: quota ? 503 : 500, headers: { "content-type": "application/json" } });
       }
+    }
+    // 分片大文件下载：/files/<id>/<文件名> 按序拼接（支持 Range）；非分片地址回退 R2
+    if (url.pathname.startsWith("/files/")) {
+      const chunked = await handleChunkedDownload(req, env).catch(() => null);
+      if (chunked) return chunked;
     }
     // R2 文件下载：key 为不可猜测随机串，未绑定 R2 时 404
     if (url.pathname.startsWith("/files/")) {

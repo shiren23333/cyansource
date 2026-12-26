@@ -86,3 +86,13 @@ CREATE TABLE IF NOT EXISTS usage_daily (
   queue_ops INTEGER NOT NULL DEFAULT 0, source_pulls INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL DEFAULT ''
 );
+
+-- 大文件分片上传清单：分片存 GitHub Releases，下载时本站拼接
+CREATE TABLE IF NOT EXISTS chunked_files (
+  id TEXT PRIMARY KEY, filename TEXT NOT NULL DEFAULT '',
+  app_name TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '',
+  size INTEGER NOT NULL DEFAULT 0, chunk_size INTEGER NOT NULL DEFAULT 0,
+  chunk_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'uploading',
+  parts TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT ''
+);

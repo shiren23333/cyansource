@@ -10,6 +10,7 @@ import {
 import { invalidateSourceCache, invalidateStaleSourceCache, resolveStaleHide, validateStaleMonths, staleHideContext, validateSourceIconDataUrl, parseSourceIconData } from "./source.js";
 import { DEFAULT_GITHUB_REPO, GITHUB_MAX_BYTES, parseRepoSetting, testGithubConnection, uploadToGithubRelease } from "./github.js";
 import { checkDownloadLink, checkAppsLinks, linkCheckOverview, LINK_CHECK_BATCH_MAX, getLinkScanJob, getLinkScanJobById, startLinkScan, stopLinkScan, resolveAutoScan, validateAutoScanHour } from "./linkcheck.js";
+import { initChunkedUpload, uploadChunk, completeChunkedUpload, CHUNKED_MAX_BYTES } from "./chunked.js";
 import { recordDeadLinks, restoreDeadLinks, countNewDeadLinks, deadLinkCount } from "./deadlinks.js";
 import { clientIp, checkLoginLock, recordLoginFailure, clearLoginFailures,
   logOp, listOpLogs, bumpUsage, todayUsage } from "./ops.js";
@@ -90,7 +91,7 @@ export async function handleApi(req, env) {
     // GitHub 路径单文件上限 95MB（Cloudflare 免费版请求体 100MB），先按请求体大小粗筛
     const contentLength = Number(req.headers.get("content-length") || 0);
     if (!env.FILES && contentLength > GITHUB_MAX_BYTES + 1024 * 1024)
-      return err("文件超过 95MB 上限（Cloudflare 免费版请求体限制），请直接上传到托管仓库后把下载直链填进应用条目", 413);
+      return err("文件超过单文件 95MB 上限，大文件请走分片上传（后台自动分片，上限 2GB）", 413);
     let form;
     try { form = await req.formData(); } catch { return err("上传内容格式不对"); }
     const file = form.get("file");
@@ -118,6 +119,23 @@ export async function handleApi(req, env) {
       });
       return json(r);
     } catch (e) { return err(e.message); }
+  }
+  // 分片上传单片：raw 请求体流式转 GitHub（须在 JSON body 解析前处理）
+  const chunkMatch = path.match(/^\/api\/files\/chunked\/([0-9a-f]{32})\/chunks\/(\d+)$/);
+  if (chunkMatch && method === "POST") {
+    if (!(await isAuthed(req, env))) return err("未登录", 401);
+    const upSettings = await getSettings(env);
+    const ghRepo = upSettings.githubRepo || DEFAULT_GITHUB_REPO;
+    if (!upSettings.githubToken || !parseRepoSetting(ghRepo))
+      return err("文件托管未配置：请先到「源设置 → GitHub 文件托管」填写 Token 后再传大文件", 501);
+    try {
+      const r = await uploadChunk(env, {
+        id: chunkMatch[1], index: parseInt(chunkMatch[2], 10),
+        size: Number(req.headers.get("content-length") || 0),
+        body: req.body, repo: ghRepo, token: upSettings.githubToken,
+      });
+      return json(r);
+    } catch (e) { return err(e.message, e.status || 400); }
   }
   const body = method === "GET" ? {} : await req.json().catch(() => ({}));
   const settings = await getSettings(env);
@@ -399,7 +417,30 @@ export async function handleApi(req, env) {
       github: !!(settings.githubToken && parseRepoSetting(settings.githubRepo || DEFAULT_GITHUB_REPO)),
       githubRepo: settings.githubRepo || DEFAULT_GITHUB_REPO,
       githubMaxMB: Math.floor(GITHUB_MAX_BYTES / 1024 / 1024),
+      chunkedMaxMB: Math.floor(CHUNKED_MAX_BYTES / 1024 / 1024),
     });
+  // 分片上传初始化/完成（>95MB 大文件，清单存 chunked_files）
+  if (path === "/api/files/chunked/init" && method === "POST") {
+    const ghRepo = settings.githubRepo || DEFAULT_GITHUB_REPO;
+    if (!settings.githubToken || !parseRepoSetting(ghRepo))
+      return err("文件托管未配置：请先到「源设置 → GitHub 文件托管」填写 Token 后再传大文件", 501);
+    try {
+      return json({ ok: true, ...(await initChunkedUpload(env, {
+        filename: body.filename, size: body.size,
+        appName: body.name, version: body.version })) });
+    } catch (e) { return err(e.message); }
+  }
+  const completeMatch = path.match(/^\/api\/files\/chunked\/([0-9a-f]{32})\/complete$/);
+  if (completeMatch && method === "POST") {
+    try {
+      const r = await completeChunkedUpload(env, {
+        id: completeMatch[1], origin: url.origin,
+        repo: settings.githubRepo || DEFAULT_GITHUB_REPO, token: settings.githubToken || "",
+      });
+      await logOp(env, ip, "大文件分片上传", `${r.filename} ${(r.size / 1024 / 1024).toFixed(1)}MB`);
+      return json(r);
+    } catch (e) { return err(e.message, e.status || 400); }
+  }
   if (path === "/api/apps/import-url" && method === "POST") {
     try {
       const url = String(body.url || "").trim();

@@ -111,7 +111,7 @@ export async function uploadToGithubRelease(
   if (!token) throw new Error("还没有配置 GitHub Token，请先到源设置填写");
   if (!size || size <= 0) throw new Error("文件为空，无法上传");
   if (size > GITHUB_MAX_BYTES)
-    throw new Error(`文件 ${(size / 1024 / 1024).toFixed(1)}MB 超过 95MB 上限（Cloudflare 免费版请求体限制），请直接上传到托管仓库后把下载直链填进应用条目`);
+    throw new Error(`文件 ${(size / 1024 / 1024).toFixed(1)}MB 超过单文件 95MB 上限，大文件请走分片上传（后台自动分片，上限 2GB）`);
   const assetName = sanitizeAssetName(filename);
   const { owner, repo: repoName } = parsed;
   const base = `${API}/repos/${owner}/${repoName}`;
@@ -177,6 +177,16 @@ export async function uploadToGithubRelease(
     filename: asset.name || assetName,
     size: asset.size || size,
     tag,
+    assetId: asset.id || null,
     storage: "github",
   };
+}
+
+// 删除 Release asset（分片替换旧文件清理用）；404 视为已删
+export async function deleteGithubAsset({ repo, token, assetId }, fetchImpl = fetch) {
+  const parsed = parseRepoSetting(repo);
+  if (!parsed || !token || !assetId) return false;
+  const { r } = await ghJson(fetchImpl, token,
+    `${API}/repos/${parsed.owner}/${parsed.repo}/releases/assets/${assetId}`, { method: "DELETE" });
+  return r.ok || r.status === 404;
 }
