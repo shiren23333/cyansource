@@ -12,8 +12,8 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Version](https://img.shields.io/badge/Version-1.1-blue.svg)
-![Tests](https://img.shields.io/badge/Tests-159%20passing-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.2-blue.svg)
+![Tests](https://img.shields.io/badge/Tests-167%20passing-brightgreen.svg)
 
 </div>
 
@@ -78,10 +78,12 @@ you add or import your own apps from the admin panel.
 
 ### File hosting
 
-- Upload IPAs to **GitHub Releases** (no payment method needed) or **Cloudflare R2**;
+- Upload IPAs to **GitHub Releases** or **Cloudflare R2**;
   download links are registered into the source automatically
 - Uploading a newer version of the same app updates its entry in place;
   older versions are kept for rollback
+- Files over 95MB upload in chunks automatically (up to 2GB);
+  downloads are reassembled on the fly with Range support
 
 ### Automated source maintenance
 

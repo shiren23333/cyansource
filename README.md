@@ -12,8 +12,8 @@
 ![Platform](https://img.shields.io/badge/Platform-iOS-lightgrey.svg)
 ![Deploy](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Release-brightgreen.svg)
-![Version](https://img.shields.io/badge/Version-1.1-blue.svg)
-![Tests](https://img.shields.io/badge/Tests-159%20passing-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.2-blue.svg)
+![Tests](https://img.shields.io/badge/Tests-167%20passing-brightgreen.svg)
 
 </div>
 
@@ -72,6 +72,7 @@ AltStore、SideStore、Feather 都能直接订阅。空站部署，不含任何�
 
 - IPA 上传到 **GitHub Releases**或 **Cloudflare R2**，直链自动登记进源
 - 同名新版本自动更新条目不重复，旧版本保留可回滚
+- 超过 95MB 的大文件自动分片上传（上限 2GB），下载时本站拼接并支持断点续传
 
 ### 源维护自动化
 
