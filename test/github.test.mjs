@@ -135,7 +135,7 @@ test("上传：超限/未配置/限流/无权限错误提示", async () => {
   await assert.rejects(uploadToGithubRelease({
     repo: "o/r", token: TOKEN, filename: "big.ipa", size: GITHUB_MAX_BYTES + 1,
     body: null, appName: "Big", version: "1",
-  }, mockGithub(() => { throw new Error("should not fetch"); })), /95MB.*直链/);
+  }, mockGithub(() => { throw new Error("should not fetch"); })), /95MB.*分片上传/);
 
   await assert.rejects(uploadToGithubRelease({
     repo: "o/r", token: "", filename: "a.ipa", size: 1, body: null, appName: "A", version: "1",
